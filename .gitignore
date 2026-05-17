@@ -1,0 +1,6 @@
+# Claude Code worktrees (local only)
+.claude/worktrees/
+
+# OS
+.DS_Store
+Thumbs.db
