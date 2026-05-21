@@ -11,6 +11,8 @@ import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import MobileBottomNav from './components/layout/MobileBottomNav'
 import { EmailVerificationBanner } from './components/auth/EmailVerificationBanner'
+import { ErrorBoundary } from './components/layout/ErrorBoundary'
+import { useLocation } from 'react-router-dom'
 import LandingPage from './pages/LandingPage'
 import { useScrollToTop } from './hooks/useScrollToTop'
 import { useT } from './i18n/LocaleContext'
@@ -52,30 +54,33 @@ function PlaceholderPage({ title }: { title: string }) {
 
 function AppInner() {
   useScrollToTop()
+  const { pathname } = useLocation()
   return (
     <>
       <Navbar />
       <EmailVerificationBanner />
       <div className="pb-16 md:pb-0">
         <PageTransition>
-          <Suspense fallback={<RouteSpinner />}>
-            <Routes>
-              <Route path="/"             element={<LandingPage />} />
-              <Route path="/stations"     element={<StationsPage />} />
-              <Route path="/dashboard"    element={<DashboardPage />} />
-              <Route path="/login"        element={<LoginPage />} />
-              <Route path="/signup"       element={<SignupPage />} />
-              <Route path="/settings"     element={<SettingsPage />} />
-              <Route path="/upgrade"      element={<UpgradePage />} />
-              <Route path="/checkout"     element={<CheckoutPage />} />
-              <Route path="/subscription"     element={<SubscriptionPage />} />
-              <Route path="/forgot-password"  element={<ForgotPasswordPage />} />
-              <Route path="/reset-password"   element={<ResetPasswordPage />} />
-              <Route path="/verify-email"     element={<VerifyEmailPage />} />
-              <Route path="/components"   element={<ComponentsPage />} />
-              <Route path="/features"     element={<PlaceholderPage title="Features" />} />
-            </Routes>
-          </Suspense>
+          <ErrorBoundary resetKey={pathname}>
+            <Suspense fallback={<RouteSpinner />}>
+              <Routes>
+                <Route path="/"                element={<LandingPage />} />
+                <Route path="/stations"        element={<StationsPage />} />
+                <Route path="/dashboard"       element={<DashboardPage />} />
+                <Route path="/login"           element={<LoginPage />} />
+                <Route path="/signup"          element={<SignupPage />} />
+                <Route path="/settings"        element={<SettingsPage />} />
+                <Route path="/upgrade"         element={<UpgradePage />} />
+                <Route path="/checkout"        element={<CheckoutPage />} />
+                <Route path="/subscription"    element={<SubscriptionPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password"  element={<ResetPasswordPage />} />
+                <Route path="/verify-email"    element={<VerifyEmailPage />} />
+                <Route path="/components"      element={<ComponentsPage />} />
+                <Route path="/features"        element={<PlaceholderPage title="Features" />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </PageTransition>
         <Footer />
       </div>
