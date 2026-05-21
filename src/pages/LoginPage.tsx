@@ -4,16 +4,18 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, Fuel, ArrowRight, Github } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
 import { useT } from '../i18n/LocaleContext'
+import { useAuth } from '../contexts/AuthContext'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({})
   const navigate = useNavigate()
   const toast = useToast()
   const t = useT()
+  const { login } = useAuth()
 
   const validate = () => {
     const e: typeof errors = {}
@@ -29,10 +31,17 @@ export default function LoginPage() {
     e.preventDefault()
     if (!validate()) return
     setLoading(true)
-    await new Promise(r => setTimeout(r, 1400))
+    const result = await login(email, password)
     setLoading(false)
+
+    if (!result.ok) {
+      setErrors({ general: result.error })
+      toast.error('Anmeldung fehlgeschlagen', result.error)
+      return
+    }
+
     toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
-    setTimeout(() => navigate('/dashboard'), 800)
+    setTimeout(() => navigate('/dashboard'), 600)
   }
 
   return (
@@ -107,6 +116,12 @@ export default function LoginPage() {
               error={errors.password}
               autoComplete="current-password"
             />
+
+            {errors.general && (
+              <div className="rounded-xl border border-[oklch(0.65_0.24_25/0.3)] bg-[oklch(0.65_0.24_25/0.08)] px-3 py-2 text-xs text-[oklch(0.65_0.24_25)]">
+                {errors.general}
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">

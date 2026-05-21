@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, Fuel, User, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
 import { useT } from '../i18n/LocaleContext'
+import { useAuth } from '../contexts/AuthContext'
 
 function PasswordStrength({ pw }: { pw: string }) {
   const t = useT()
@@ -34,6 +35,7 @@ export default function SignupPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const t = useT()
+  const { register } = useAuth()
   const PERKS = [
     t('auth.perks.free'),
     t('auth.perks.coverage'),
@@ -56,10 +58,20 @@ export default function SignupPage() {
     e.preventDefault()
     if (!validate()) return
     setLoading(true)
-    await new Promise(r => setTimeout(r, 1600))
+    const result = await register(email, password, name)
     setLoading(false)
+
+    if (!result.ok) {
+      const field = result.field === 'email' ? 'email'
+                  : result.field === 'password' ? 'password'
+                  : 'general'
+      setErrors(prev => ({ ...prev, [field]: result.error }))
+      toast.error('Registrierung fehlgeschlagen', result.error)
+      return
+    }
+
     toast.success(t('auth.toastCreated'), t('auth.toastWelcome'))
-    setTimeout(() => navigate('/dashboard'), 800)
+    setTimeout(() => navigate('/dashboard'), 600)
   }
 
   return (
