@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import LandingPage from './pages/LandingPage'
+import ComponentsPage from './pages/ComponentsPage'
+import { ToastProvider } from './components/ui'
 
 // Placeholder pages — replaced in later iterations
 function PlaceholderPage({ title }: { title: string }) {
@@ -23,16 +25,19 @@ function PlaceholderPage({ title }: { title: string }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/stations" element={<PlaceholderPage title="Tankstellen finden" />} />
-        <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
-        <Route path="/features" element={<PlaceholderPage title="Features" />} />
-        <Route path="/login" element={<PlaceholderPage title="Anmelden" />} />
-        <Route path="/signup" element={<PlaceholderPage title="Registrieren" />} />
-      </Routes>
-      <Footer />
+      <ToastProvider>
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/components" element={<ComponentsPage />} />
+          <Route path="/stations" element={<PlaceholderPage title="Tankstellen finden" />} />
+          <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
+          <Route path="/features" element={<PlaceholderPage title="Features" />} />
+          <Route path="/login" element={<PlaceholderPage title="Anmelden" />} />
+          <Route path="/signup" element={<PlaceholderPage title="Registrieren" />} />
+        </Routes>
+        <Footer />
+      </ToastProvider>
     </BrowserRouter>
   )
 }
