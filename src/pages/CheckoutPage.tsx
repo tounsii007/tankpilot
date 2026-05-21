@@ -12,6 +12,8 @@ import {
 import { useSubscription } from '../billing/SubscriptionContext'
 import { useAuth } from '../contexts/AuthContext'
 import { api, ApiError } from '../api/client'
+import { useBillingConfig } from '../hooks/useBillingConfig'
+import { PayPalButton } from '../components/billing/PayPalButton'
 import {
   formatCardNumber, detectCardBrand, luhnValid, formatExpiry, expiryValid,
   cvcValid, ibanValid, formatIban, postalValid, computeTotals, applyPromo,
@@ -51,6 +53,7 @@ export default function CheckoutPage() {
   const toast = useToast()
   const { upgrade, refresh: refreshSubscription } = useSubscription()
   const { status: authStatus, user } = useAuth()
+  const billingConfig = useBillingConfig()
 
   // Anonymous users cannot check out
   useEffect(() => {
@@ -251,6 +254,17 @@ export default function CheckoutPage() {
                   iban={iban}
                   setIban={setIban}
                   ibanErr={ibanErr}
+                  planId={planId as 'plus' | 'pro'}
+                  cycle={cycle}
+                  promo={promo}
+                  paypalConfig={billingConfig?.paypal ?? null}
+                  onPaypalSuccess={(info) => {
+                    upgrade(planId, cycle)
+                    void refreshSubscription()
+                    setStep('success')
+                    toast.success('Zahlung erfolgreich', info.payerEmail ? `Bezahlt als ${info.payerEmail}` : `Willkommen bei TankPilot ${plan.name}!`)
+                  }}
+                  onPaypalError={(msg) => toast.error('PayPal-Fehler', msg)}
                 />
               )}
               {step === 'review' && (
@@ -399,6 +413,7 @@ function BillingStep({
 /* ─── Payment step ───────────────────────────────────────────────────────── */
 function PaymentStep({
   method, setMethod, card, setCard, cardErr, iban, setIban, ibanErr,
+  planId, cycle, promo, paypalConfig, onPaypalSuccess, onPaypalError,
 }: {
   method: PaymentMethod
   setMethod: (m: PaymentMethod) => void
@@ -408,6 +423,12 @@ function PaymentStep({
   iban: string
   setIban: (v: string) => void
   ibanErr: string | null
+  planId: 'plus' | 'pro'
+  cycle: BillingCycle
+  promo: { code: string; discount: number } | null
+  paypalConfig: { enabled: boolean; mock: boolean; clientId: string } | null
+  onPaypalSuccess: (info: { orderId: string; payerEmail: string | null }) => void
+  onPaypalError: (msg: string) => void
 }) {
   const brand = detectCardBrand(card.number)
 
@@ -508,13 +529,30 @@ function PaymentStep({
         </div>
       )}
 
-      {/* PayPal / Apple Pay redirects */}
-      {(method === 'paypal' || method === 'apple_pay') && (
-        <div className="rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elev-2)] p-6 text-center">
-          <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
-            {method === 'paypal' ? 'Du wirst zu PayPal weitergeleitet' : 'Apple Pay wird im nächsten Schritt geöffnet'}
+      {/* PayPal — Smart Button (real SDK or mock) */}
+      {method === 'paypal' && paypalConfig && (
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elev-2)] p-5">
+          <p className="text-sm font-medium text-[var(--text-primary)] mb-1">Mit PayPal bezahlen</p>
+          <p className="text-xs text-[var(--text-tertiary)] mb-4">
+            Du wirst zu PayPal weitergeleitet. {paypalConfig.mock && <span className="text-[oklch(0.82_0.17_80)] font-semibold">(Sandbox-Modus)</span>}
           </p>
-          <p className="text-xs text-[var(--text-tertiary)]">Du kannst die Zahlung dort autorisieren und kehrst danach hierher zurück.</p>
+          <PayPalButton
+            clientId={paypalConfig.clientId}
+            mock={paypalConfig.mock}
+            planId={planId as 'plus' | 'pro'}
+            cycle={cycle}
+            promoCode={promo?.code}
+            onSuccess={onPaypalSuccess}
+            onError={onPaypalError}
+          />
+        </div>
+      )}
+
+      {/* Apple Pay placeholder (handled by Stripe Payment Request API in real Stripe mode) */}
+      {method === 'apple_pay' && (
+        <div className="rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elev-2)] p-6 text-center">
+          <p className="text-sm font-medium text-[var(--text-primary)] mb-1">Apple Pay</p>
+          <p className="text-xs text-[var(--text-tertiary)]">In Produktion via Stripe Payment Request API verfügbar. Wähle hier "Karte" für den Mock-Demo-Flow.</p>
         </div>
       )}
 

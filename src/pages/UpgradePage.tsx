@@ -5,6 +5,7 @@ import { Check, X, Sparkles, Crown, ArrowRight, Zap, ShieldCheck } from 'lucide-
 import { Button, Badge, useToast } from '../components/ui'
 import { PLANS, type PlanId, type BillingCycle, yearlySavingsPct, priceFor } from '../billing/plans'
 import { useSubscription } from '../billing/SubscriptionContext'
+import { AnimatedPrice, ComparePrice } from '../components/billing/AnimatedPrice'
 
 const PLAN_ICON: Record<PlanId, typeof Sparkles> = {
   free: ShieldCheck,
@@ -121,18 +122,34 @@ export default function UpgradePage() {
 
                 {/* Price */}
                 <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold tabular-nums text-[var(--text-primary)]">
-                      {price === 0 ? '0 €' : `${price.toFixed(2).replace('.', ',')} €`}
-                    </span>
-                    {price > 0 && (
+                  {plan.priceMonthly === 0 ? (
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-4xl font-extrabold tabular-nums text-[var(--text-primary)]">0 €</span>
+                    </div>
+                  ) : cycle === 'yearly' ? (
+                    <ComparePrice
+                      fromCents={Math.round(plan.priceMonthly * 100)}
+                      toCents={Math.round(plan.priceYearly * 100)}
+                      suffix="/ Monat"
+                      showBadge
+                    />
+                  ) : (
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-4xl font-extrabold tabular-nums text-[var(--text-primary)]">
+                        <AnimatedPrice value={price} />
+                      </span>
                       <span className="text-sm text-[var(--text-tertiary)]">/ Monat</span>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   {cycle === 'yearly' && plan.priceMonthly > 0 && (
-                    <p className="mt-1 text-xs text-[oklch(0.74_0.18_155)]">
-                      jährlich abgerechnet · {savings}% Ersparnis
-                    </p>
+                    <motion.p
+                      key={`${plan.id}-yearly-note`}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-2 text-xs text-[oklch(0.74_0.18_155)]"
+                    >
+                      jährlich abgerechnet · {savings}% Ersparnis · spare {((plan.priceMonthly - plan.priceYearly) * 12).toFixed(0)} € / Jahr
+                    </motion.p>
                   )}
                   {cycle === 'monthly' && plan.priceMonthly === 0 && (
                     <p className="mt-1 text-xs text-[var(--text-disabled)]">Für immer kostenlos</p>
