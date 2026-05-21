@@ -10,6 +10,8 @@ import {
   getPlan, priceFor, yearlySavingsPct, type PlanId, type BillingCycle,
 } from '../billing/plans'
 import { useSubscription } from '../billing/SubscriptionContext'
+import { useAuth } from '../contexts/AuthContext'
+import { api, ApiError } from '../api/client'
 import {
   formatCardNumber, detectCardBrand, luhnValid, formatExpiry, expiryValid,
   cvcValid, ibanValid, formatIban, postalValid, computeTotals, applyPromo,
@@ -47,7 +49,15 @@ export default function CheckoutPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const toast = useToast()
-  const { upgrade } = useSubscription()
+  const { upgrade, refresh: refreshSubscription } = useSubscription()
+  const { status: authStatus, user } = useAuth()
+
+  // Anonymous users cannot check out
+  useEffect(() => {
+    if (authStatus === 'unauthenticated') {
+      navigate(`/login?next=${encodeURIComponent(`/checkout?plan=${planId}&cycle=${cycle}`)}`, { replace: true })
+    }
+  }, [authStatus, navigate, planId, cycle])
 
   // Read URL params
   const planId = (params.get('plan') ?? 'plus') as PlanId
@@ -71,6 +81,17 @@ export default function CheckoutPage() {
     city:     '',
     country:  'DE',
   })
+
+  // Pre-fill name + email once the auth user loads
+  useEffect(() => {
+    if (user) {
+      setBilling(b => ({
+        ...b,
+        fullName: b.fullName || user.fullName || '',
+        email:    b.email    || user.email    || '',
+      }))
+    }
+  }, [user])
   const [billingErr, setBillingErr] = useState<Record<string, string>>({})
 
   // Payment
@@ -134,11 +155,50 @@ export default function CheckoutPage() {
 
   const submit = async () => {
     setProcessing(true)
-    await new Promise(r => setTimeout(r, 1400)) // Fake Stripe API call
-    upgrade(planId, cycle)
-    setProcessing(false)
-    setStep('success')
-    toast.success('Zahlung erfolgreich', `Willkommen bei TankPilot ${plan.name}!`)
+    try {
+      // 1) Create payment intent on the backend (server computes the real amount)
+      const intent = await api<{
+        provider: 'stripe' | 'mock'
+        clientSecret: string
+        intentId: string
+        amountCents: number
+        breakdown: { subtotalCents: number; discountCents: number; netCents: number; taxCents: number; totalCents: number }
+      }>('/api/billing/checkout/create', {
+        method: 'POST',
+        body: { planId, cycle, promoCode: promo?.code, currency: 'eur' },
+      })
+
+      // 2) Confirm (in mock mode the backend just records the payment).
+      //    Real Stripe Elements integration coming in iter 5 — for now we
+      //    simulate a successful card auth and send the brand+last4 we got
+      //    from the user.
+      const brand = detectCardBrand(card.number).name
+      const last4 = card.number.replace(/\s/g, '').slice(-4) || '0000'
+      const methodMap: Record<PaymentMethod, 'card' | 'apple_pay' | 'google_pay'> = {
+        card: 'card', sepa: 'card', paypal: 'card', apple_pay: 'apple_pay', google_pay: 'google_pay',
+      }
+
+      await api<{ subscription: unknown; payment: unknown }>('/api/billing/checkout/confirm', {
+        method: 'POST',
+        body: {
+          intentId: intent.intentId,
+          planId, cycle,
+          mockCard: { brand, last4, method: methodMap[method] ?? 'card' },
+        },
+      })
+
+      // 3) Pull the fresh subscription from the backend & also update locally
+      upgrade(planId, cycle)
+      void refreshSubscription()
+
+      setStep('success')
+      toast.success('Zahlung erfolgreich', `Willkommen bei TankPilot ${plan.name}!`)
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Zahlung fehlgeschlagen'
+      toast.error('Zahlung fehlgeschlagen', msg)
+    } finally {
+      setProcessing(false)
+    }
   }
 
   const handlePromo = () => {
