@@ -29,6 +29,8 @@ interface ProfileDto {
   locale: string | null
   currency: string | null
   unit: string | null
+  theme: string | null
+  accent: string | null
   createdAt: number
 }
 
@@ -37,7 +39,7 @@ function profileFor(userId: string): ProfileDto | null {
   const row = db.prepare(`
     SELECT id, email, email_verified, full_name, avatar_url, oauth_provider,
            phone, phone_verified, bio, postal, preferred_fuel, locale, currency, unit,
-           created_at
+           theme, accent, created_at
     FROM users WHERE id = ?
   `).get(userId) as
     | {
@@ -48,6 +50,7 @@ function profileFor(userId: string): ProfileDto | null {
         bio: string | null; postal: string | null;
         preferred_fuel: string | null;
         locale: string | null; currency: string | null; unit: string | null;
+        theme: string | null; accent: string | null;
         created_at: number;
       }
     | undefined
@@ -67,6 +70,8 @@ function profileFor(userId: string): ProfileDto | null {
     locale: row.locale,
     currency: row.currency,
     unit: row.unit,
+    theme: row.theme,
+    accent: row.accent,
     createdAt: row.created_at,
   }
 }
@@ -89,6 +94,9 @@ const UpdateProfileSchema = z.object({
   locale:        z.enum(['de', 'en', 'fr']).optional(),
   currency:      z.enum(['EUR', 'USD', 'CHF', 'GBP']).optional(),
   unit:          z.enum(['L', 'gal']).optional(),
+  theme:         z.enum(['dark', 'light', 'system']).optional(),
+  // Accent stored as an oklch() CSS string — sanity-cap length + format
+  accent:        z.string().max(40).regex(/^oklch\(/i).nullable().optional(),
   // Accepts: null, an existing /uploads/avatars/... URL, or a data: URL / raw base64.
   // Hard cap at ~3 MB of base64 (= ~2.25 MB binary, well over the 2 MB limit enforced
   // by saveAvatarFromBase64 — defense-in-depth against zip-bombs at the parse layer).
@@ -119,6 +127,8 @@ router.patch('/profile',
     if (parsed.data.locale !== undefined)        { fields.push('locale = ?'); values.push(parsed.data.locale) }
     if (parsed.data.currency !== undefined)      { fields.push('currency = ?'); values.push(parsed.data.currency) }
     if (parsed.data.unit !== undefined)          { fields.push('unit = ?'); values.push(parsed.data.unit) }
+    if (parsed.data.theme !== undefined)         { fields.push('theme = ?'); values.push(parsed.data.theme) }
+    if (parsed.data.accent !== undefined)        { fields.push('accent = ?'); values.push(parsed.data.accent) }
     if (parsed.data.avatarUrl !== undefined) {
       // Three cases:
       //  1. null → user is removing their avatar

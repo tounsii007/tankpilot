@@ -39,6 +39,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('tp-theme', theme)
   }, [theme])
 
+  // Apply stored accent on mount (CSS custom property used by FocusRing,
+  // gradient buttons, etc. via `var(--accent)`)
+  useEffect(() => {
+    const accent = localStorage.getItem('tp-accent')
+    if (accent) document.documentElement.style.setProperty('--accent', accent)
+  }, [])
+
   // Listen for system preference changes
   useEffect(() => {
     if (theme !== 'system') return

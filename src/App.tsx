@@ -15,6 +15,7 @@ import { ErrorBoundary } from './components/layout/ErrorBoundary'
 import { useLocation } from 'react-router-dom'
 import LandingPage from './pages/LandingPage'
 import { useScrollToTop } from './hooks/useScrollToTop'
+import { useServerSettings } from './hooks/useServerSettings'
 import { useT } from './i18n/LocaleContext'
 
 // Lazy-loaded routes — load on demand, keeps initial bundle slim
@@ -54,6 +55,7 @@ function PlaceholderPage({ title }: { title: string }) {
 
 function AppInner() {
   useScrollToTop()
+  useServerSettings()
   const { pathname } = useLocation()
   return (
     <>

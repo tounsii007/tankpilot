@@ -19,6 +19,8 @@ if (!hasColumn('users', 'preferred_fuel'))db.exec(`ALTER TABLE users ADD COLUMN 
 if (!hasColumn('users', 'locale'))        db.exec(`ALTER TABLE users ADD COLUMN locale TEXT`)
 if (!hasColumn('users', 'currency'))      db.exec(`ALTER TABLE users ADD COLUMN currency TEXT`)
 if (!hasColumn('users', 'unit'))          db.exec(`ALTER TABLE users ADD COLUMN unit TEXT`)
+if (!hasColumn('users', 'theme'))         db.exec(`ALTER TABLE users ADD COLUMN theme TEXT`)
+if (!hasColumn('users', 'accent'))        db.exec(`ALTER TABLE users ADD COLUMN accent TEXT`)
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS vehicles (
