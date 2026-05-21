@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { db } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { parseBody } from '../middleware/validate'
 import { randomToken } from '../auth/hash'
 import type { PriceAlertRow, NotificationRow } from './db'
 
@@ -85,16 +86,15 @@ const SettingsSchema = z.object({
 })
 
 router.put('/settings', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = SettingsSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, SettingsSchema)
+  if (!v.ok) return v.response
   const userId = c.get('userId')
   const cur = loadSettings(userId)
   const next: NotifSettingsDto = {
     ...cur,
-    ...parsed.data,
-    channels:   parsed.data.channels   ?? cur.channels,
-    quietHours: parsed.data.quietHours ?? cur.quietHours,
+    ...v.data,
+    channels:   v.data.channels   ?? cur.channels,
+    quietHours: v.data.quietHours ?? cur.quietHours,
   }
   db.prepare(`
     INSERT INTO notification_settings
@@ -176,12 +176,11 @@ router.get('/alerts', requireAuth, (c) => {
 })
 
 router.post('/alerts', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = AlertSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
+  const v = await parseBody(c, AlertSchema, { includeIssues: true })
+  if (!v.ok) return v.response
   const id = randomToken(16)
   const now = Date.now()
-  const a = parsed.data
+  const a = v.data
   db.prepare(`
     INSERT INTO price_alerts (id, user_id, label, fuel_type, target_price, radius_km, postal,
       channels_json, enabled, created_at, updated_at)
@@ -198,9 +197,8 @@ router.patch('/alerts/:id', requireAuth, async (c) => {
   const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM price_alerts WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
-  const body = await c.req.json().catch(() => null)
-  const parsed = AlertSchema.partial().safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, AlertSchema.partial())
+  if (!v.ok) return v.response
 
   const map: Record<string, string> = {
     label: 'label', fuelType: 'fuel_type', targetPrice: 'target_price',
@@ -209,13 +207,13 @@ router.patch('/alerts/:id', requireAuth, async (c) => {
   const updates: string[] = []
   const values: unknown[] = []
   for (const [k, col] of Object.entries(map)) {
-    const v = (parsed.data as Record<string, unknown>)[k]
-    if (v === undefined) continue
+    const val = (v.data as Record<string, unknown>)[k]
+    if (val === undefined) continue
     updates.push(`${col} = ?`)
-    values.push(k === 'enabled' ? (v ? 1 : 0) : v)
+    values.push(k === 'enabled' ? (val ? 1 : 0) : val)
   }
-  if (parsed.data.channels !== undefined) {
-    updates.push('channels_json = ?'); values.push(JSON.stringify(parsed.data.channels))
+  if (v.data.channels !== undefined) {
+    updates.push('channels_json = ?'); values.push(JSON.stringify(v.data.channels))
   }
   if (updates.length === 0) {
     const row = db.prepare(`SELECT * FROM price_alerts WHERE id = ?`).get(id) as unknown as PriceAlertRow

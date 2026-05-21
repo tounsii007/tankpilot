@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { db } from '../db'
 import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
+import { parseBody } from '../middleware/validate'
 import { findUserById, rowToDto, normalizeEmail, isValidEmail } from '../auth/users'
 import { randomToken } from '../auth/hash'
 import type { VehicleRow } from './db'
@@ -107,35 +108,34 @@ router.patch('/profile',
   requireAuth,
   rateLimit({ name: 'profile-update', max: 30, windowS: 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = UpdateProfileSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
+    const v = await parseBody(c, UpdateProfileSchema, { includeIssues: true })
+    if (!v.ok) return v.response
 
     const userId = c.get('userId')
     const fields: string[] = []
     const values: unknown[] = []
 
-    if (parsed.data.fullName !== undefined) { fields.push('full_name = ?'); values.push(parsed.data.fullName) }
-    if (parsed.data.phone !== undefined) {
-      fields.push('phone = ?'); values.push(parsed.data.phone ? parsed.data.phone.trim() : null)
+    if (v.data.fullName !== undefined) { fields.push('full_name = ?'); values.push(v.data.fullName) }
+    if (v.data.phone !== undefined) {
+      fields.push('phone = ?'); values.push(v.data.phone ? v.data.phone.trim() : null)
       // Phone change = phone unverified
       fields.push('phone_verified = 0')
     }
-    if (parsed.data.bio !== undefined)           { fields.push('bio = ?'); values.push(parsed.data.bio) }
-    if (parsed.data.postal !== undefined)        { fields.push('postal = ?'); values.push(parsed.data.postal) }
-    if (parsed.data.preferredFuel !== undefined) { fields.push('preferred_fuel = ?'); values.push(parsed.data.preferredFuel) }
-    if (parsed.data.locale !== undefined)        { fields.push('locale = ?'); values.push(parsed.data.locale) }
-    if (parsed.data.currency !== undefined)      { fields.push('currency = ?'); values.push(parsed.data.currency) }
-    if (parsed.data.unit !== undefined)          { fields.push('unit = ?'); values.push(parsed.data.unit) }
-    if (parsed.data.theme !== undefined)         { fields.push('theme = ?'); values.push(parsed.data.theme) }
-    if (parsed.data.accent !== undefined)        { fields.push('accent = ?'); values.push(parsed.data.accent) }
-    if (parsed.data.avatarUrl !== undefined) {
+    if (v.data.bio !== undefined)           { fields.push('bio = ?'); values.push(v.data.bio) }
+    if (v.data.postal !== undefined)        { fields.push('postal = ?'); values.push(v.data.postal) }
+    if (v.data.preferredFuel !== undefined) { fields.push('preferred_fuel = ?'); values.push(v.data.preferredFuel) }
+    if (v.data.locale !== undefined)        { fields.push('locale = ?'); values.push(v.data.locale) }
+    if (v.data.currency !== undefined)      { fields.push('currency = ?'); values.push(v.data.currency) }
+    if (v.data.unit !== undefined)          { fields.push('unit = ?'); values.push(v.data.unit) }
+    if (v.data.theme !== undefined)         { fields.push('theme = ?'); values.push(v.data.theme) }
+    if (v.data.accent !== undefined)        { fields.push('accent = ?'); values.push(v.data.accent) }
+    if (v.data.avatarUrl !== undefined) {
       // Three cases:
       //  1. null → user is removing their avatar
       //  2. starts with our PUBLIC_PATH_PREFIX → already a stored URL, keep as-is
       //  3. data: URL or raw base64 → write to FS, store the new URL
       let nextAvatarUrl: string | null = null
-      const input = parsed.data.avatarUrl
+      const input = v.data.avatarUrl
       if (input === null) {
         nextAvatarUrl = null
       } else if (input.startsWith(PUBLIC_PATH_PREFIX)) {
@@ -169,8 +169,8 @@ router.patch('/profile',
       fields.push('avatar_url = ?'); values.push(nextAvatarUrl)
     }
 
-    if (parsed.data.email) {
-      const newEmail = normalizeEmail(parsed.data.email)
+    if (v.data.email) {
+      const newEmail = normalizeEmail(v.data.email)
       if (!isValidEmail(newEmail)) return c.json({ error: 'Ungültige E-Mail' }, 400)
       const existing = db.prepare(`SELECT id FROM users WHERE email = ? AND id != ?`).get(newEmail, userId) as { id: string } | undefined
       if (existing) return c.json({ error: 'E-Mail bereits vergeben' }, 409)
@@ -238,20 +238,19 @@ router.get('/vehicles', requireAuth, (c) => {
 })
 
 router.post('/vehicles', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = VehicleSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
+  const v = await parseBody(c, VehicleSchema, { includeIssues: true })
+  if (!v.ok) return v.response
 
   const id = randomToken(16)
   const now = Date.now()
-  const v = parsed.data
+  const veh = v.data
   db.prepare(`
     INSERT INTO vehicles
       (id, user_id, icon, name, brand, model, year, plate, fuel, tank_size_l, avg_consumption, color, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    id, c.get('userId'), v.icon, v.name, v.brand, v.model, v.year,
-    v.plate ?? null, v.fuel, v.tankSize, v.avgConsumption, v.color, now, now,
+    id, c.get('userId'), veh.icon, veh.name, veh.brand, veh.model, veh.year,
+    veh.plate ?? null, veh.fuel, veh.tankSize, veh.avgConsumption, veh.color, now, now,
   )
 
   const row = db.prepare(`SELECT * FROM vehicles WHERE id = ?`).get(id) as unknown as VehicleRow
@@ -263,9 +262,8 @@ router.patch('/vehicles/:id', requireAuth, async (c) => {
   const owner = db.prepare(`SELECT user_id FROM vehicles WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
 
-  const body = await c.req.json().catch(() => null)
-  const parsed = VehicleSchema.partial().safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
+  const v = await parseBody(c, VehicleSchema.partial(), { includeIssues: true })
+  if (!v.ok) return v.response
 
   const updates: string[] = []
   const values: unknown[] = []
@@ -275,10 +273,10 @@ router.patch('/vehicles/:id', requireAuth, async (c) => {
     avgConsumption: 'avg_consumption', color: 'color',
   }
   for (const [k, col] of Object.entries(map)) {
-    const v = (parsed.data as Record<string, unknown>)[k]
-    if (v !== undefined) {
+    const val = (v.data as Record<string, unknown>)[k]
+    if (val !== undefined) {
       updates.push(`${col} = ?`)
-      values.push(v)
+      values.push(val)
     }
   }
   if (updates.length === 0) {

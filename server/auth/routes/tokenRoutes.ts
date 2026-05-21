@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { logLoginEvent } from '../users'
 import { requireAuth } from '../../middleware/auth'
 import { rateLimit } from '../../middleware/rateLimit'
+import { parseBody } from '../../middleware/validate'
 import { issuePasswordReset, consumePasswordReset, issueEmailVerification, consumeEmailVerification } from '../tokens'
 import { FRONT_BASE, clientIp } from './_shared'
 
@@ -20,12 +21,11 @@ const ForgotSchema = z.object({ email: z.string().email().max(254) })
 router.post('/forgot-password',
   rateLimit({ name: 'forgot', max: 5, windowS: 60 * 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = ForgotSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, ForgotSchema)
+    if (!v.ok) return v.response
 
     const result = issuePasswordReset({
-      email: parsed.data.email,
+      email: v.data.email,
       resetUrlBase: `${FRONT_BASE}/reset-password`,
     })
 
@@ -47,11 +47,10 @@ const ResetSchema = z.object({
 router.post('/reset-password',
   rateLimit({ name: 'reset', max: 10, windowS: 60 * 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = ResetSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, ResetSchema)
+    if (!v.ok) return v.response
 
-    const result = await consumePasswordReset(parsed.data)
+    const result = await consumePasswordReset(v.data)
     if (!result.ok) {
       const messages: Record<string, string> = {
         invalid:        'Reset-Link ungültig.',
@@ -92,10 +91,9 @@ router.get('/verify-email', (c) => {
 })
 
 router.post('/verify-email', async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = VerifyTokenSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
-  const result = consumeEmailVerification(parsed.data.token)
+  const v = await parseBody(c, VerifyTokenSchema)
+  if (!v.ok) return v.response
+  const result = consumeEmailVerification(v.data.token)
   if (!result.ok) return c.json({ error: 'Bestätigung fehlgeschlagen', reason: result.reason }, 400)
   return c.json({ ok: true, email: result.email })
 })

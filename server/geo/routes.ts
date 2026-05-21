@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { searchAddress, reverseGeocode } from './nominatim'
 import { rateLimit } from '../middleware/rateLimit'
+import { parseQuery } from '../middleware/validate'
 import { logger } from '../logger'
 
 /**
@@ -38,11 +39,9 @@ const ReverseQuery = z.object({
 app.use('*', limiter)
 
 app.get('/search', async (c) => {
-  const parsed = SearchQuery.safeParse(Object.fromEntries(new URL(c.req.url).searchParams))
-  if (!parsed.success) {
-    return c.json({ error: 'Eingaben ungültig', issues: parsed.error.issues }, 400)
-  }
-  const { q, country, lang, limit } = parsed.data
+  const v = parseQuery(c, SearchQuery, { includeIssues: true })
+  if (!v.ok) return v.response
+  const { q, country, lang, limit } = v.data
   try {
     const results = await searchAddress(q, {
       countryCodes: country,
@@ -57,11 +56,9 @@ app.get('/search', async (c) => {
 })
 
 app.get('/reverse', async (c) => {
-  const parsed = ReverseQuery.safeParse(Object.fromEntries(new URL(c.req.url).searchParams))
-  if (!parsed.success) {
-    return c.json({ error: 'Eingaben ungültig', issues: parsed.error.issues }, 400)
-  }
-  const { lat, lon, lang, zoom } = parsed.data
+  const v = parseQuery(c, ReverseQuery, { includeIssues: true })
+  if (!v.ok) return v.response
+  const { lat, lon, lang, zoom } = v.data
   try {
     const result = await reverseGeocode(lat, lon, { language: lang, zoom })
     if (!result) return c.json({ result: null })

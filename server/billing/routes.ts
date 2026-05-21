@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
+import { parseBody } from '../middleware/validate'
 import {
   type PlanId, type BillingCycle, SERVER_PLANS,
   billingAmountCents, applyPromo,
@@ -58,11 +59,10 @@ const QuoteSchema = z.object({
 })
 
 router.post('/quote', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = QuoteSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, QuoteSchema)
+  if (!v.ok) return v.response
 
-  const { planId, cycle, promoCode, currency } = parsed.data
+  const { planId, cycle, promoCode, currency } = v.data
   const subtotal = billingAmountCents(planId as PlanId, cycle as BillingCycle)
   const promo = promoCode ? applyPromo(subtotal, promoCode) : { discountCents: 0, valid: false }
   const net = Math.max(0, subtotal - promo.discountCents)
@@ -102,13 +102,12 @@ router.post('/checkout/create',
   requireAuth,
   rateLimit({ name: 'checkout', max: 20, windowS: 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = CheckoutSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, CheckoutSchema)
+    if (!v.ok) return v.response
 
     const userId = c.get('userId')
     const email  = c.get('userEmail')
-    const { planId, cycle, promoCode, currency } = parsed.data
+    const { planId, cycle, promoCode, currency } = v.data
 
     // Compute totals server-side (never trust client)
     const subtotal = billingAmountCents(planId as PlanId, cycle as BillingCycle)
@@ -202,12 +201,11 @@ const ConfirmSchema = z.object({
 })
 
 router.post('/checkout/confirm', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = ConfirmSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, ConfirmSchema)
+  if (!v.ok) return v.response
 
   const userId = c.get('userId')
-  const { intentId, planId, cycle, mockCard } = parsed.data
+  const { intentId, planId, cycle, mockCard } = v.data
 
   let provider: 'stripe' | 'mock' = 'mock'
   let last4: string | null = mockCard?.last4 ?? null
@@ -287,12 +285,11 @@ router.post('/paypal/create-order',
   requireAuth,
   rateLimit({ name: 'paypal-create', max: 20, windowS: 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = PaypalCreateSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, PaypalCreateSchema)
+    if (!v.ok) return v.response
 
     const userId = c.get('userId')
-    const { planId, cycle, promoCode } = parsed.data
+    const { planId, cycle, promoCode } = v.data
     const subtotal = billingAmountCents(planId as PlanId, cycle as BillingCycle)
     const promo = promoCode ? applyPromo(subtotal, promoCode) : { discountCents: 0, valid: false }
     const net = Math.max(0, subtotal - promo.discountCents)
@@ -327,12 +324,11 @@ const PaypalCaptureSchema = z.object({
 })
 
 router.post('/paypal/capture-order', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = PaypalCaptureSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, PaypalCaptureSchema)
+  if (!v.ok) return v.response
 
   const userId = c.get('userId')
-  const { orderId, planId, cycle } = parsed.data
+  const { orderId, planId, cycle } = v.data
 
   let captured
   try {

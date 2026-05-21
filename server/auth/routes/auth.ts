@@ -16,6 +16,7 @@ import { signAccessToken, REFRESH_TOKEN_TTL_S } from '../jwt'
 import { setAuthCookies, clearAuthCookies, REFRESH_COOKIE } from '../cookies'
 import { requireAuth } from '../../middleware/auth'
 import { rateLimit } from '../../middleware/rateLimit'
+import { parseBody } from '../../middleware/validate'
 import { issueEmailVerification } from '../tokens'
 import {
   isTwoFactorEnabled, verifyTwoFactor,
@@ -41,19 +42,16 @@ const LoginSchema = z.object({
 router.post('/register',
   rateLimit({ name: 'register', max: 5, windowS: 60 * 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = RegisterSchema.safeParse(body)
-    if (!parsed.success) {
-      return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
-    }
+    const v = await parseBody(c, RegisterSchema, { includeIssues: true })
+    if (!v.ok) return v.response
 
     const ua = c.req.header('user-agent') ?? null
     const ip = clientIp(c)
 
-    const result = await registerUser(parsed.data)
+    const result = await registerUser(v.data)
     if (!result.ok || !result.user) {
       logLoginEvent({
-        userId: null, email: parsed.data.email, eventType: 'register',
+        userId: null, email: v.data.email, eventType: 'register',
         provider: 'password', success: false,
         failureReason: result.errors?.email ?? result.errors?.password ?? 'invalid',
         userAgent: ua, ip,
@@ -90,17 +88,16 @@ router.post('/register',
 router.post('/login',
   rateLimit({ name: 'login', max: 10, windowS: 15 * 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = LoginSchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, LoginSchema)
+    if (!v.ok) return v.response
 
     const ua = c.req.header('user-agent') ?? null
     const ip = clientIp(c)
 
-    const result = await loginWithPassword(parsed.data.email, parsed.data.password)
+    const result = await loginWithPassword(v.data.email, v.data.password)
     if (!result.ok || !result.user) {
       logLoginEvent({
-        userId: null, email: parsed.data.email, eventType: 'login_failed',
+        userId: null, email: v.data.email, eventType: 'login_failed',
         provider: 'password', success: false, failureReason: result.reason ?? 'unknown',
         userAgent: ua, ip,
       })
@@ -146,14 +143,13 @@ const MfaVerifySchema = z.object({
 router.post('/login/mfa',
   rateLimit({ name: 'mfa-verify', max: 20, windowS: 15 * 60 }),
   async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = MfaVerifySchema.safeParse(body)
-    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+    const v = await parseBody(c, MfaVerifySchema)
+    if (!v.ok) return v.response
 
-    const challenge = consumeMfaChallenge(parsed.data.mfaToken)
+    const challenge = consumeMfaChallenge(v.data.mfaToken)
     if (!challenge) return c.json({ error: 'Challenge abgelaufen oder ungültig' }, 401)
 
-    const verify = verifyTwoFactor(challenge.userId, parsed.data.code)
+    const verify = verifyTwoFactor(challenge.userId, v.data.code)
     if (!verify.ok) {
       const user = findUserById(challenge.userId)
       logLoginEvent({
