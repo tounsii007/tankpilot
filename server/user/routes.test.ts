@@ -133,6 +133,46 @@ describe('PATCH /api/user/profile', () => {
     expect(r.body.profile.phone).toBe('+49 89 12345')
     expect(r.body.profile.phoneVerified).toBe(false)
   })
+
+  it('persists theme + accent + locale + currency + unit', async () => {
+    const { cookies } = await registerAndLogin(app)
+    const r = await req(app, 'PATCH', '/api/user/profile', {
+      cookies,
+      body: {
+        theme: 'light',
+        accent: 'oklch(0.74 0.18 155)',
+        locale: 'fr',
+        currency: 'CHF',
+        unit: 'gal',
+      },
+    })
+    expect(r.status).toBe(200)
+    expect(r.body.profile.theme).toBe('light')
+    expect(r.body.profile.accent).toBe('oklch(0.74 0.18 155)')
+    expect(r.body.profile.locale).toBe('fr')
+    expect(r.body.profile.currency).toBe('CHF')
+    expect(r.body.profile.unit).toBe('gal')
+
+    const get = await req(app, 'GET', '/api/user/profile', { cookies })
+    expect(get.body.profile.theme).toBe('light')
+    expect(get.body.profile.locale).toBe('fr')
+  })
+
+  it('rejects invalid theme value', async () => {
+    const { cookies } = await registerAndLogin(app)
+    const r = await req(app, 'PATCH', '/api/user/profile', {
+      cookies, body: { theme: 'midnight' },
+    })
+    expect(r.status).toBe(400)
+  })
+
+  it('rejects non-oklch accent strings', async () => {
+    const { cookies } = await registerAndLogin(app)
+    const r = await req(app, 'PATCH', '/api/user/profile', {
+      cookies, body: { accent: '#ff0000' },
+    })
+    expect(r.status).toBe(400)
+  })
 })
 
 describe('Vehicles CRUD', () => {
