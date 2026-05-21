@@ -351,6 +351,19 @@ export const fr: Record<TranslationKey, string> = {
   'toast.csvExport':          'Export',
   'toast.csvExportBody':      'Préparation du CSV…',
 
+  // Address autocomplete + geolocation
+  'addr.useMyLocation':       'Utiliser ma position',
+  'addr.searching':           'Recherche…',
+  'addr.noMatches':           'Aucun résultat',
+  'addr.gpsAccuracy':         'Précision ±{value}',
+  'toast.geoRequesting':      'Localisation en cours…',
+  'toast.geoUsed':            'Position appliquée',
+  'toast.geoFailed':          'Échec de la résolution de position',
+  'toast.geoDenied':          'Accès à la position refusé. Active-le dans les paramètres du navigateur.',
+  'toast.geoUnavailable':     'Position indisponible',
+  'toast.geoTimeout':         'Délai de localisation dépassé',
+  'toast.geoUnsupported':     'Ton navigateur ne prend pas en charge la géolocalisation',
+
   // Toast messages — stations
   'toast.priceAlertSet':      'Alerte prix créée',
   'toast.priceAlertSetBody':  'Tu seras alerté·e quand {station} baissera.',

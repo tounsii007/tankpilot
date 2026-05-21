@@ -349,6 +349,19 @@ export const de = {
   'toast.csvExport':          'Export',
   'toast.csvExportBody':      'CSV wird vorbereitet…',
 
+  // Address autocomplete + geolocation
+  'addr.useMyLocation':       'Meinen Standort verwenden',
+  'addr.searching':           'Suche…',
+  'addr.noMatches':           'Keine Treffer',
+  'addr.gpsAccuracy':         'Genauigkeit ±{value}',
+  'toast.geoRequesting':      'Standort wird ermittelt…',
+  'toast.geoUsed':            'Standort übernommen',
+  'toast.geoFailed':          'Standortauflösung fehlgeschlagen',
+  'toast.geoDenied':          'Standortzugriff abgelehnt. Bitte in den Browser-Einstellungen erlauben.',
+  'toast.geoUnavailable':     'Standort nicht verfügbar',
+  'toast.geoTimeout':         'Standortabfrage zu langsam',
+  'toast.geoUnsupported':     'Dein Browser unterstützt keine Standortabfrage',
+
   // Toast messages — stations
   'toast.priceAlertSet':      'Preisalarm gesetzt',
   'toast.priceAlertSetBody':  'Du wirst benachrichtigt, wenn {station} günstiger wird.',

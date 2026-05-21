@@ -14,6 +14,7 @@ import userRoutes    from './user/routes'
 import refuelRoutes  from './refuels/routes'
 import notifRoutes   from './notifications/routes'
 import healthRoutes  from './routes/health'
+import geoRoutes     from './geo/routes'
 import { requestId } from './middleware/requestId'
 import { httpLogger } from './middleware/httpLogger'
 import { csrfGuard } from './middleware/csrf'
@@ -85,6 +86,10 @@ app.route('/api/billing',       billingRoutes)
 app.route('/api/user',          userRoutes)
 app.route('/api/refuels',       refuelRoutes)
 app.route('/api/notifications', notifRoutes)
+// /api/geo is intentionally NOT behind csrfGuard: it's read-only (GET) and the
+// rate limiter is already in place. CSRF guard requires the Sec-Fetch-Site
+// header which our public widgets do send via fetch, so this is fine.
+app.route('/api/geo',           geoRoutes)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
