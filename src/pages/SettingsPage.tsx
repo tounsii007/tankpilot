@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import {
   Card, CardTitle, CardContent, Button, Input, Select, Toggle, Badge, useToast,
-  FlagIcon, LanguageSelect,
+  FlagIcon, LanguageSelect, FancySelect, CurrencyIcon, UnitIcon,
+  type FancyOption,
 } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
@@ -623,15 +624,30 @@ function LanguageTab() {
     setTimeout(() => toast.success(t('settings.toastLangChanged'), labels[v]), 100)
   }
 
-  const handleCurrency = (v: string) => {
+  type CurrencyCode = 'EUR' | 'CHF' | 'USD' | 'GBP'
+  type UnitCode     = 'L' | 'gal'
+
+  const handleCurrency = (v: CurrencyCode) => {
     setCurrency(v)
     localStorage.setItem('tp-currency', v)
   }
 
-  const handleUnit = (v: string) => {
+  const handleUnit = (v: UnitCode) => {
     setUnit(v)
     localStorage.setItem('tp-unit', v)
   }
+
+  const CURRENCY_OPTIONS: FancyOption<CurrencyCode>[] = [
+    { value: 'EUR', label: t('settings.curEur'), subLabel: 'Europäische Union',         icon: <CurrencyIcon code="EUR" /> },
+    { value: 'CHF', label: t('settings.curChf'), subLabel: 'Schweiz, Liechtenstein',    icon: <CurrencyIcon code="CHF" /> },
+    { value: 'USD', label: t('settings.curUsd'), subLabel: 'Vereinigte Staaten',        icon: <CurrencyIcon code="USD" /> },
+    { value: 'GBP', label: t('settings.curGbp'), subLabel: 'Vereinigtes Königreich',    icon: <CurrencyIcon code="GBP" /> },
+  ]
+
+  const UNIT_OPTIONS: FancyOption<UnitCode>[] = [
+    { value: 'L',   label: t('settings.unitLiter'),  subLabel: 'Metrisches System',  icon: <UnitIcon unit="L" /> },
+    { value: 'gal', label: t('settings.unitGallon'), subLabel: 'US-Maßeinheit',     icon: <UnitIcon unit="gal" /> },
+  ]
 
   // Live preview values
   const samplePrice = 1.789
@@ -640,7 +656,7 @@ function LanguageTab() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Card padding="md">
+      <Card padding="md" className="!overflow-visible">
         <CardTitle>
           <span className="flex items-center gap-2">
             <FlagIcon locale={locale} size={20} />
@@ -657,24 +673,18 @@ function LanguageTab() {
             />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select
+              <FancySelect<CurrencyCode>
                 label={t('settings.currency')}
-                value={currency}
-                onChange={e => handleCurrency(e.target.value)}
-              >
-                <option value="EUR">{t('settings.curEur')}</option>
-                <option value="CHF">{t('settings.curChf')}</option>
-                <option value="USD">{t('settings.curUsd')}</option>
-                <option value="GBP">{t('settings.curGbp')}</option>
-              </Select>
-              <Select
+                value={currency as CurrencyCode}
+                onChange={handleCurrency}
+                options={CURRENCY_OPTIONS}
+              />
+              <FancySelect<UnitCode>
                 label={t('settings.unit')}
-                value={unit}
-                onChange={e => handleUnit(e.target.value)}
-              >
-                <option value="L">{t('settings.unitLiter')}</option>
-                <option value="gal">{t('settings.unitGallon')}</option>
-              </Select>
+                value={unit as UnitCode}
+                onChange={handleUnit}
+                options={UNIT_OPTIONS}
+              />
             </div>
           </div>
         </CardContent>
