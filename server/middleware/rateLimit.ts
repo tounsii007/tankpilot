@@ -22,6 +22,9 @@ const buckets = new Map<string, Entry>()
 export function rateLimit(opts: Options) {
   const name = opts.name ?? 'rate'
   return async (c: Context, next: Next) => {
+    // Skip rate limiting in test env so integration tests can drive the API freely
+    if (process.env.NODE_ENV === 'test') return next()
+
     const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim()
       ?? c.req.header('x-real-ip')
       ?? 'unknown'

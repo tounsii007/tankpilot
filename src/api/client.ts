@@ -33,6 +33,7 @@ export async function api<T = unknown>(path: string, opts: ApiOpts = {}): Promis
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      'X-Requested-With': 'fetch',  // CSRF guard accepts XHR / fetch label
       ...(headers as Record<string, string> | undefined),
     },
     ...rest,
