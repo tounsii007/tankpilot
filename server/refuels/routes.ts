@@ -95,7 +95,7 @@ router.post('/', requireAuth, async (c) => {
 
 /* ─── DELETE /api/refuels/:id ────────────────────────────────────────────── */
 router.delete('/:id', requireAuth, (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM refuels WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   db.prepare(`DELETE FROM refuels WHERE id = ?`).run(id)

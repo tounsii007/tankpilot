@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   CreditCard, Calendar, Receipt, Download, RefreshCw, AlertCircle,
-  Check, X, Plus, Trash2, ChevronRight, FileText, Mail, Star,
+  Check, X, Plus, Trash2, FileText, Star,
 } from 'lucide-react'
 import { Card, CardTitle, CardContent, Button, Badge, Modal, Input, useToast } from '../components/ui'
 import { useSubscription } from '../billing/SubscriptionContext'

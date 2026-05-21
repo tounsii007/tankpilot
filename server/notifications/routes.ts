@@ -195,7 +195,7 @@ router.post('/alerts', requireAuth, async (c) => {
 })
 
 router.patch('/alerts/:id', requireAuth, async (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM price_alerts WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   const body = await c.req.json().catch(() => null)
@@ -229,7 +229,7 @@ router.patch('/alerts/:id', requireAuth, async (c) => {
 })
 
 router.delete('/alerts/:id', requireAuth, (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM price_alerts WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   db.prepare(`DELETE FROM price_alerts WHERE id = ?`).run(id)
@@ -273,7 +273,7 @@ router.get('/', requireAuth, (c) => {
 })
 
 router.post('/:id/read', requireAuth, (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM notifications WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   db.prepare(`UPDATE notifications SET read_at = ? WHERE id = ? AND read_at IS NULL`).run(Date.now(), id)
@@ -287,7 +287,7 @@ router.post('/read-all', requireAuth, (c) => {
 })
 
 router.delete('/:id', requireAuth, (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM notifications WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   db.prepare(`DELETE FROM notifications WHERE id = ?`).run(id)

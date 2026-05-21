@@ -13,7 +13,7 @@ const DISMISS_KEY = 'tp-email-banner-dismissed'
  * - In dev mode, shows the verification URL inline (so testers don't need SMTP).
  */
 export function EmailVerificationBanner() {
-  const { status, user, refresh } = useAuth()
+  const { status, user } = useAuth()
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1')
   const [sending, setSending]   = useState(false)
   const [sentMessage, setSent]  = useState<string | null>(null)

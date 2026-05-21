@@ -204,7 +204,7 @@ router.post('/vehicles', requireAuth, async (c) => {
 })
 
 router.patch('/vehicles/:id', requireAuth, async (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM vehicles WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
 
@@ -239,7 +239,7 @@ router.patch('/vehicles/:id', requireAuth, async (c) => {
 })
 
 router.delete('/vehicles/:id', requireAuth, (c) => {
-  const id = c.req.param('id')
+  const id = c.req.param('id'); if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const owner = db.prepare(`SELECT user_id FROM vehicles WHERE id = ?`).get(id) as { user_id: string } | undefined
   if (!owner || owner.user_id !== c.get('userId')) return c.json({ error: 'Nicht gefunden' }, 404)
   db.prepare(`DELETE FROM vehicles WHERE id = ?`).run(id)

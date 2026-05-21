@@ -164,7 +164,7 @@ export default function SignupPage() {
                 placeholder={t('auth.fullNamePh')}
                 leftIcon={<User />}
                 value={name}
-                onChange={e => { setName(e.target.value); setErrors(p => ({ ...p, name: undefined })) }}
+                onChange={e => { setName(e.target.value); setErrors(p => { const { name: _o, ...rest } = p; void _o; return rest }) }}
                 error={errors.name}
                 autoComplete="name"
               />
@@ -174,7 +174,7 @@ export default function SignupPage() {
                 placeholder={t('auth.emailPh')}
                 leftIcon={<Mail />}
                 value={email}
-                onChange={e => { setEmail(e.target.value); setErrors(p => ({ ...p, email: undefined })) }}
+                onChange={e => { setEmail(e.target.value); setErrors(p => { const { email: _o, ...rest } = p; void _o; return rest }) }}
                 error={errors.email}
                 autoComplete="email"
               />
@@ -190,7 +190,7 @@ export default function SignupPage() {
                     </button>
                   }
                   value={password}
-                  onChange={e => { setPassword(e.target.value); setErrors(p => ({ ...p, password: undefined })) }}
+                  onChange={e => { setPassword(e.target.value); setErrors(p => { const { password: _o, ...rest } = p; void _o; return rest }) }}
                   error={errors.password}
                   autoComplete="new-password"
                 />
@@ -201,7 +201,7 @@ export default function SignupPage() {
                 <input
                   type="checkbox"
                   checked={agreed}
-                  onChange={e => { setAgreed(e.target.checked); setErrors(p => ({ ...p, agreed: undefined })) }}
+                  onChange={e => { setAgreed(e.target.checked); setErrors(p => { const { agreed: _o, ...rest } = p; void _o; return rest }) }}
                   className="mt-0.5 h-3.5 w-3.5 rounded accent-[oklch(0.65_0.24_252)] shrink-0"
                 />
                 <span className="text-xs text-[var(--text-tertiary)]">

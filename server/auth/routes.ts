@@ -191,6 +191,7 @@ router.get('/sessions', requireAuth, (c) => {
 /* ─── DELETE /api/auth/sessions/:id ──────────────────────────────────────── */
 router.delete('/sessions/:id', requireAuth, (c) => {
   const id = c.req.param('id')
+  if (!id) return c.json({ error: 'ID erforderlich' }, 400)
   const userId = c.get('userId')
   const currentSid = getCookie(c, SESSION_COOKIE)
   if (id === currentSid) return c.json({ error: 'Eigene Session kann nicht über diesen Endpoint beendet werden' }, 400)

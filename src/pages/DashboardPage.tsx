@@ -2,10 +2,10 @@ import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
+  XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
 import {
-  Fuel, TrendingDown, TrendingUp, Euro, Leaf, Gauge, MapPin,
+  Fuel, TrendingDown, TrendingUp, Euro, Leaf, MapPin,
   Bell, Download, RefreshCw, ChevronRight, Star, Calendar,
   Zap, Target, Plus,
 } from 'lucide-react'

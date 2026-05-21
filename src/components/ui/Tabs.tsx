@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode, useRef, useEffect } from 'react'
+import { createContext, useContext, useState, type ReactNode, useRef } from 'react'
 import { motion } from 'framer-motion'
 
 interface TabsContextValue {

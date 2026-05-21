@@ -766,7 +766,7 @@ function AppearanceTab() {
 }
 
 /* ─── Language & Region tab — fully wired to LocaleContext ────────────────── */
-const CURRENCY_LOCALE: Record<string, string> = { EUR: 'de-DE', CHF: 'de-CH', USD: 'en-US', GBP: 'en-GB' }
+// (CURRENCY_LOCALE mapping removed — use locale directly with Intl APIs)
 
 function formatCurrency(amount: number, currency: string, locale: Locale): string {
   try {
