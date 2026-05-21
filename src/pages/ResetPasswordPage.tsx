@@ -4,21 +4,24 @@ import { motion } from 'framer-motion'
 import { Lock, Eye, EyeOff, Fuel, Check, AlertCircle } from 'lucide-react'
 import { Button, Input } from '../components/ui'
 import { api, ApiError } from '../api/client'
+import { useT } from '../i18n/LocaleContext'
+import type { TFn } from '../i18n/LocaleContext'
 
-function passwordScore(pw: string): { score: 0|1|2|3|4; label: string; color: string; reasons: string[] } {
+function passwordScore(pw: string, t: TFn): { score: 0|1|2|3|4; label: string; color: string; reasons: string[] } {
   const checks = [pw.length >= 8, /[A-Z]/.test(pw), /[0-9]/.test(pw), /[^A-Za-z0-9]/.test(pw)]
   const score = checks.filter(Boolean).length as 0|1|2|3|4
-  const labels = ['', 'Schwach', 'Mittel', 'Gut', 'Stark']
+  const labels = ['', t('auth.reset.strWeak'), t('auth.reset.strMedium'), t('auth.reset.strGood'), t('auth.reset.strStrong')]
   const colors = ['', 'oklch(0.65 0.24 25)', 'oklch(0.82 0.17 80)', 'oklch(0.70 0.18 230)', 'oklch(0.74 0.18 155)']
   const reasons: string[] = []
-  if (!checks[0]) reasons.push('Mindestens 8 Zeichen')
-  if (!checks[1]) reasons.push('Großbuchstabe')
-  if (!checks[2]) reasons.push('Ziffer')
-  if (!checks[3]) reasons.push('Sonderzeichen')
+  if (!checks[0]) reasons.push(t('auth.reset.reqLength'))
+  if (!checks[1]) reasons.push(t('auth.reset.reqUpper'))
+  if (!checks[2]) reasons.push(t('auth.reset.reqDigit'))
+  if (!checks[3]) reasons.push(t('auth.reset.reqSpecial'))
   return { score, label: labels[score], color: colors[score], reasons }
 }
 
 export default function ResetPasswordPage() {
+  const t = useT()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const token = params.get('token') ?? ''
@@ -31,17 +34,17 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    if (!token) setErrors({ token: 'Kein Reset-Token in der URL.' })
-  }, [token])
+    if (!token) setErrors({ token: t('auth.reset.tokenMissing') })
+  }, [token, t])
 
-  const strength = useMemo(() => passwordScore(pw1), [pw1])
+  const strength = useMemo(() => passwordScore(pw1, t), [pw1, t])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const errs: typeof errors = {}
-    if (!token) errs.token = 'Kein Reset-Token.'
-    if (strength.score < 3) errs.pw1 = `Zu schwach. Fehlt: ${strength.reasons.join(', ')}.`
-    if (pw1 !== pw2) errs.pw2 = 'Passwörter stimmen nicht überein.'
+    if (!token) errs.token = t('auth.reset.tokenMissingShort')
+    if (strength.score < 3) errs.pw1 = t('auth.reset.pwWeak', { reasons: strength.reasons.join(', ') })
+    if (pw1 !== pw2) errs.pw2 = t('auth.reset.pwMismatch')
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -51,7 +54,7 @@ export default function ResetPasswordPage() {
       setDone(true)
       setTimeout(() => navigate('/login?reset=success'), 1500)
     } catch (err) {
-      setErrors({ general: err instanceof ApiError ? err.message : 'Fehler beim Zurücksetzen' })
+      setErrors({ general: err instanceof ApiError ? err.message : t('auth.reset.requestFailed') })
     } finally {
       setLoading(false)
     }
@@ -72,9 +75,9 @@ export default function ResetPasswordPage() {
           <Link to="/" className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[oklch(0.82_0.16_200)] via-[oklch(0.65_0.24_252)] to-[oklch(0.68_0.27_340)] shadow-[0_0_28px_oklch(0.65_0.24_252/0.5)]">
             <Fuel className="h-6 w-6 text-white" />
           </Link>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Neues Passwort festlegen</h1>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('auth.reset.title')}</h1>
           <p className="mt-1.5 text-sm text-[var(--text-tertiary)]">
-            Wähle ein starkes Passwort, das du noch nirgendwo sonst benutzt.
+            {t('auth.reset.subtitle')}
           </p>
         </motion.div>
 
@@ -90,7 +93,7 @@ export default function ResetPasswordPage() {
               <div>
                 <p className="font-semibold">{errors.token}</p>
                 <p className="mt-1 opacity-80">
-                  <Link to="/forgot-password" className="underline">Neuen Reset-Link anfordern</Link>
+                  <Link to="/forgot-password" className="underline">{t('auth.reset.requestNew')}</Link>
                 </p>
               </div>
             </div>
@@ -105,18 +108,18 @@ export default function ResetPasswordPage() {
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[oklch(0.74_0.18_155/0.15)]">
                 <Check className="h-6 w-6 text-[oklch(0.74_0.18_155)]" />
               </div>
-              <p className="font-semibold text-[var(--text-primary)]">Passwort aktualisiert</p>
+              <p className="font-semibold text-[var(--text-primary)]">{t('auth.reset.successTitle')}</p>
               <p className="mt-2 text-sm text-[var(--text-tertiary)]">
-                Du wirst zur Anmeldung weitergeleitet…
+                {t('auth.reset.successBody')}
               </p>
             </motion.div>
           ) : (
             <form onSubmit={submit} noValidate className="flex flex-col gap-4">
               <div>
                 <Input
-                  label="Neues Passwort"
+                  label={t('auth.reset.pw1Label')}
                   type={showPw ? 'text' : 'password'}
-                  placeholder="Mindestens 8 Zeichen"
+                  placeholder={t('auth.reset.pw1Ph')}
                   leftIcon={<Lock />}
                   rightIcon={
                     <button type="button" onClick={() => setShowPw(v => !v)} className="cursor-pointer hover:text-[var(--text-primary)]">
@@ -142,7 +145,7 @@ export default function ResetPasswordPage() {
                 )}
               </div>
               <Input
-                label="Passwort wiederholen"
+                label={t('auth.reset.pw2Label')}
                 type={showPw ? 'text' : 'password'}
                 leftIcon={<Lock />}
                 value={pw2}
@@ -165,14 +168,14 @@ export default function ResetPasswordPage() {
                 loading={loading}
                 disabled={!token || strength.score < 3 || !pw2}
               >
-                Passwort aktualisieren
+                {t('auth.reset.submit')}
               </Button>
             </form>
           )}
         </motion.div>
 
         <p className="mt-5 text-center text-xs text-[var(--text-disabled)]">
-          Aus Sicherheitsgründen werden alle aktiven Sitzungen abgemeldet.
+          {t('auth.reset.footer')}
         </p>
       </div>
     </main>

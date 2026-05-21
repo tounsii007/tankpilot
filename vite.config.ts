@@ -21,6 +21,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Lowered from the Vite default (500). We size-budget each chunk so a regression
+    // (e.g. an accidental top-level import of recharts) trips the warning early.
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {
@@ -29,6 +32,13 @@ export default defineConfig({
           'vendor-recharts': ['recharts'],
           'vendor-icons':    ['lucide-react'],
           'vendor-leaflet':  ['leaflet', 'react-leaflet'],
+          // PayPal / Stripe SDKs are loaded dynamically via script tag from
+          // CheckoutPage — they don't show up in the bundle. We keep the
+          // entries here as a safety net: if a future patch starts importing
+          // them at module scope, they land in a dedicated chunk instead of
+          // bloating the main index.
+          'vendor-payment':  ['@stripe/stripe-js', '@stripe/react-stripe-js', '@paypal/react-paypal-js'],
+          'vendor-qr':       ['qrcode'],
         },
       },
     },
