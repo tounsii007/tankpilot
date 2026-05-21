@@ -420,6 +420,16 @@ interface NotifState {
   priceAlertRadius: number
 }
 
+interface ApiNotifSettings {
+  priceAlertEnabled: boolean
+  weeklyReport: boolean
+  savingsTips: boolean
+  nearbyDeals: boolean
+  appUpdates: boolean
+  channels: Record<string, { push: boolean; email: boolean; sms: boolean }>
+  quietHours: { enabled: boolean; from: string | null; to: string | null }
+}
+
 const DEFAULT_NOTIF: NotifState = {
   enabled: { priceAlert: true, weeklyReport: true, savingsTips: true, nearbyDeals: false, appUpdates: false },
   channels: {
@@ -439,6 +449,59 @@ function AlertsTab() {
   const toast = useToast()
   const [state, setState] = useState<NotifState>(DEFAULT_NOTIF)
 
+  useEffect(() => {
+    let cancelled = false
+    api<{ settings: ApiNotifSettings }>('/api/notifications/settings')
+      .then(r => {
+        if (cancelled) return
+        const s = r.settings
+        setState({
+          enabled: {
+            priceAlert:   s.priceAlertEnabled,
+            weeklyReport: s.weeklyReport,
+            savingsTips:  s.savingsTips,
+            nearbyDeals:  s.nearbyDeals,
+            appUpdates:   s.appUpdates,
+          },
+          channels: {
+            priceAlert:   s.channels.priceAlert   ?? DEFAULT_NOTIF.channels.priceAlert,
+            weeklyReport: s.channels.weeklyReport ?? DEFAULT_NOTIF.channels.weeklyReport,
+            savingsTips:  s.channels.savingsTips  ?? DEFAULT_NOTIF.channels.savingsTips,
+            nearbyDeals:  s.channels.nearbyDeals  ?? DEFAULT_NOTIF.channels.nearbyDeals,
+            appUpdates:   s.channels.appUpdates   ?? DEFAULT_NOTIF.channels.appUpdates,
+          },
+          quietHours: {
+            enabled: s.quietHours.enabled,
+            from:    s.quietHours.from ?? '22:00',
+            to:      s.quietHours.to   ?? '07:00',
+          },
+          priceTarget:      DEFAULT_NOTIF.priceTarget,
+          priceAlertRadius: DEFAULT_NOTIF.priceAlertRadius,
+        })
+      })
+      .catch(() => { /* keep defaults */ })
+    return () => { cancelled = true }
+  }, [])
+
+  const persist = async (next: NotifState) => {
+    try {
+      await api('/api/notifications/settings', {
+        method: 'PUT',
+        body: {
+          priceAlertEnabled: next.enabled.priceAlert,
+          weeklyReport:      next.enabled.weeklyReport,
+          savingsTips:       next.enabled.savingsTips,
+          nearbyDeals:       next.enabled.nearbyDeals,
+          appUpdates:        next.enabled.appUpdates,
+          channels:          next.channels,
+          quietHours:        next.quietHours,
+        },
+      })
+    } catch (err) {
+      toast.error('Speichern fehlgeschlagen', err instanceof ApiError ? err.message : '')
+    }
+  }
+
   const items: { key: NotifKey; label: string; desc: string; icon: React.ReactNode }[] = [
     { key: 'priceAlert',   label: t('settings.alert.price'),   desc: t('settings.alert.priceDesc'),  icon: <TrendingDown /> },
     { key: 'weeklyReport', label: t('settings.alert.weekly'),  desc: t('settings.alert.weeklyDesc'), icon: <Mail /> },
@@ -448,14 +511,22 @@ function AlertsTab() {
   ]
 
   const toggleEnabled = (k: NotifKey) => {
-    setState(s => ({ ...s, enabled: { ...s.enabled, [k]: !s.enabled[k] } }))
+    setState(s => {
+      const next = { ...s, enabled: { ...s.enabled, [k]: !s.enabled[k] } }
+      void persist(next)
+      return next
+    })
   }
 
   const toggleChannel = (k: NotifKey, ch: ChannelKey) => {
-    setState(s => ({
-      ...s,
-      channels: { ...s.channels, [k]: { ...s.channels[k], [ch]: !s.channels[k][ch] } },
-    }))
+    setState(s => {
+      const next = {
+        ...s,
+        channels: { ...s.channels, [k]: { ...s.channels[k], [ch]: !s.channels[k][ch] } },
+      }
+      void persist(next)
+      return next
+    })
   }
 
   const enabledCount = Object.values(state.enabled).filter(Boolean).length

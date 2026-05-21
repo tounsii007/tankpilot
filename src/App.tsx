@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { LocaleProvider } from './i18n/LocaleContext'
 import { AuthProvider } from './contexts/AuthContext'
+import { NotificationsProvider } from './contexts/NotificationsContext'
 import { SubscriptionProvider } from './billing/SubscriptionContext'
 import { ToastProvider, ScrollToTopButton, Spinner } from './components/ui'
 import { PageTransition } from './components/layout/PageTransition'
@@ -89,13 +90,15 @@ export default function App() {
     <LocaleProvider>
       <ThemeProvider>
         <AuthProvider>
-          <SubscriptionProvider>
-            <BrowserRouter>
-              <ToastProvider>
-                <AppInner />
-              </ToastProvider>
-            </BrowserRouter>
-          </SubscriptionProvider>
+          <NotificationsProvider>
+            <SubscriptionProvider>
+              <BrowserRouter>
+                <ToastProvider>
+                  <AppInner />
+                </ToastProvider>
+              </BrowserRouter>
+            </SubscriptionProvider>
+          </NotificationsProvider>
         </AuthProvider>
       </ThemeProvider>
     </LocaleProvider>
