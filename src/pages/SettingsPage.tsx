@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import {
   Card, CardTitle, CardContent, Button, Input, Select, Toggle, Badge, useToast,
-  FlagIcon, LanguageSelect, FancySelect, CurrencyIcon, UnitIcon,
+  FlagIcon, LanguageSelect, FancySelect, CurrencyIcon, UnitIcon, Spinner,
   type FancyOption,
 } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
@@ -16,7 +16,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { useLocale, useT, type Locale } from '../i18n/LocaleContext'
 import { AvatarUpload } from '../components/settings/AvatarUpload'
 import { VehicleEditModal, type Vehicle } from '../components/settings/VehicleEditModal'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import { parseUserAgent, maskIp, relativeTime } from '../lib/userAgent'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../billing/SubscriptionContext'
@@ -26,27 +26,63 @@ import { PlanBadge } from '../components/billing/PlanBadge'
 const FUEL_TYPES = ['E10', 'E5', 'Super Plus', 'Diesel', 'Autogas', 'Strom']
 
 /* ─── Profile tab — rich form with dirty-tracking, validation, verification ── */
-const PROFILE_DEFAULTS = {
-  name:    'Max Mustermann',
-  email:   'max@example.de',
-  phone:   '+49 89 123 45678',
-  bio:     'Pendler aus München. TankPilot spart mir monatlich 15–20 €.',
-  postal:  '80331 München',
-  fuel:    'E10',
-  avatar:  null as string | null,
-  emailVerified: true,
-  phoneVerified: false,
+interface ApiProfile {
+  id: string
+  email: string
+  emailVerified: boolean
+  fullName: string | null
+  avatarUrl: string | null
+  phone: string | null
+  phoneVerified: boolean
+  bio: string | null
+  postal: string | null
+  preferredFuel: string | null
+  oauthProvider: 'google' | null
+}
+
+const EMPTY_FORM = {
+  name: '', email: '', phone: '', bio: '', postal: '',
+  fuel: 'E10', avatar: null as string | null,
+  emailVerified: false, phoneVerified: false,
+}
+
+function profileToForm(p: ApiProfile): typeof EMPTY_FORM {
+  return {
+    name:    p.fullName ?? '',
+    email:   p.email ?? '',
+    phone:   p.phone ?? '',
+    bio:     p.bio ?? '',
+    postal:  p.postal ?? '',
+    fuel:    p.preferredFuel ?? 'E10',
+    avatar:  p.avatarUrl,
+    emailVerified: p.emailVerified,
+    phoneVerified: p.phoneVerified,
+  }
 }
 
 function ProfileTab() {
   const t = useT()
   const toast = useToast()
-  const [form, setForm] = useState(PROFILE_DEFAULTS)
+  const { refresh: refreshAuth } = useAuth()
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [original, setOriginal] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const dirty = JSON.stringify(form) !== JSON.stringify(original)
 
-  useEffect(() => { setDirty(JSON.stringify(form) !== JSON.stringify(PROFILE_DEFAULTS)) }, [form])
+  // Load profile from API on mount
+  useEffect(() => {
+    let cancelled = false
+    api<{ profile: ApiProfile }>('/api/user/profile')
+      .then(r => {
+        if (cancelled) return
+        const f = profileToForm(r.profile)
+        setForm(f); setOriginal(f); setLoading(false)
+      })
+      .catch(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   const update = <K extends keyof typeof form>(k: K, v: typeof form[K]) => {
     setForm(f => ({ ...f, [k]: v }))
@@ -69,13 +105,44 @@ function ProfileTab() {
       return
     }
     setSaving(true)
-    await new Promise(r => setTimeout(r, 600))
-    setSaving(false)
-    setDirty(false)
-    toast.success(t('settings.toastSaved'), t('settings.toastSavedDesc'))
+    try {
+      const body: Record<string, unknown> = {
+        fullName: form.name,
+        phone:    form.phone || null,
+        bio:      form.bio || null,
+        postal:   form.postal || null,
+        preferredFuel: form.fuel,
+        avatarUrl: form.avatar,
+      }
+      // Only send email if it actually changed
+      if (form.email && form.email !== original.email) body.email = form.email
+
+      const result = await api<{ profile: ApiProfile }>('/api/user/profile', {
+        method: 'PATCH', body,
+      })
+      const next = profileToForm(result.profile)
+      setForm(next); setOriginal(next)
+      void refreshAuth()  // sync banner if email changed
+      toast.success(t('settings.toastSaved'), t('settings.toastSavedDesc'))
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Speichern fehlgeschlagen'
+      toast.error('Fehler', msg)
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const reset = () => { setForm(PROFILE_DEFAULTS); setErrors({}) }
+  const reset = () => { setForm(original); setErrors({}) }
+
+  if (loading) {
+    return (
+      <Card padding="md">
+        <div className="flex items-center justify-center py-12">
+          <Spinner size="md" />
+        </div>
+      </Card>
+    )
+  }
 
   const completion = [
     form.name, form.email, form.phone, form.bio, form.postal, form.avatar,
@@ -176,39 +243,79 @@ function ProfileTab() {
   )
 }
 
-/* ─── Vehicles tab — rich list with edit modal + consumption stats ────────── */
-const INITIAL_VEHICLES: Vehicle[] = [
-  { id: 'v1', icon: '🚗', name: 'Pendler-Auto',  brand: 'VW',  model: 'Golf 8',    year: 2022, plate: 'M-TP 2024', fuel: 'E10',    tankSize: 50, avgConsumption: 5.8, color: '#1f2937' },
-  { id: 'v2', icon: '🚙', name: 'Familien-BMW',  brand: 'BMW', model: '520d Touring', year: 2021, plate: 'M-BM 520',  fuel: 'Diesel', tankSize: 68, avgConsumption: 6.4, color: '#2563eb' },
-]
-
+/* ─── Vehicles tab — backed by /api/user/vehicles ─────────────────────────── */
 function VehiclesTab() {
   const t = useT()
   const toast = useToast()
-  const [vehicles, setVehicles] = useState<Vehicle[]>(INITIAL_VEHICLES)
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Vehicle | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api<{ vehicles: Vehicle[] }>('/api/user/vehicles')
+      .then(r => {
+        if (!cancelled) {
+          setVehicles(r.vehicles)
+          setLoading(false)
+        }
+      })
+      .catch(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   const open = (v: Vehicle | null) => { setEditing(v); setModalOpen(true) }
   const close = () => { setModalOpen(false); setEditing(null) }
 
-  const save = (v: Vehicle) => {
-    setVehicles(list => {
-      const idx = list.findIndex(x => x.id === v.id)
-      if (idx === -1) return [...list, v]
-      const copy = [...list]
-      copy[idx] = v
-      return copy
-    })
-    close()
-    toast.success(editing ? 'Fahrzeug aktualisiert' : 'Fahrzeug hinzugefügt', v.name)
+  const save = async (v: Vehicle) => {
+    try {
+      // VehicleEditModal generates client-side IDs like 'v_<timestamp>' for new
+      // vehicles — treat anything matching that pattern as "new"
+      const isNew = v.id.startsWith('v_') || !vehicles.find(x => x.id === v.id)
+      const body = {
+        icon: v.icon, name: v.name, brand: v.brand, model: v.model,
+        year: v.year, plate: v.plate || null, fuel: v.fuel,
+        tankSize: v.tankSize, avgConsumption: v.avgConsumption, color: v.color,
+      }
+      if (isNew) {
+        const result = await api<{ vehicle: Vehicle }>('/api/user/vehicles', { method: 'POST', body })
+        setVehicles(list => [...list, result.vehicle])
+        toast.success('Fahrzeug hinzugefügt', result.vehicle.name)
+      } else {
+        const result = await api<{ vehicle: Vehicle }>(`/api/user/vehicles/${v.id}`, { method: 'PATCH', body })
+        setVehicles(list => list.map(x => x.id === v.id ? result.vehicle : x))
+        toast.success('Fahrzeug aktualisiert', result.vehicle.name)
+      }
+      close()
+    } catch (err) {
+      toast.error('Speichern fehlgeschlagen', err instanceof ApiError ? err.message : '')
+    }
   }
 
-  const del = (id: string) => {
+  const del = async (id: string) => {
     const v = vehicles.find(x => x.id === id)
-    setVehicles(list => list.filter(x => x.id !== id))
-    close()
-    if (v) toast.warning('Fahrzeug entfernt', v.name)
+    try {
+      // Only call API for server-persisted IDs (not client-side draft IDs)
+      if (!id.startsWith('v_')) {
+        await api(`/api/user/vehicles/${id}`, { method: 'DELETE' })
+      }
+      setVehicles(list => list.filter(x => x.id !== id))
+      close()
+      if (v) toast.warning('Fahrzeug entfernt', v.name)
+    } catch (err) {
+      toast.error('Löschen fehlgeschlagen', err instanceof ApiError ? err.message : '')
+    }
+  }
+
+  if (loading) {
+    return (
+      <Card padding="md">
+        <div className="flex items-center justify-center py-12">
+          <Spinner size="md" />
+        </div>
+      </Card>
+    )
   }
 
   return (
