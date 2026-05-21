@@ -5,6 +5,9 @@ import LandingPage from './pages/LandingPage'
 import ComponentsPage from './pages/ComponentsPage'
 import StationsPage from './pages/StationsPage'
 import DashboardPage from './pages/DashboardPage'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+import SettingsPage from './pages/SettingsPage'
 import { ToastProvider } from './components/ui'
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -25,13 +28,14 @@ export default function App() {
       <ToastProvider>
         <Navbar />
         <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/stations" element={<StationsPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/"           element={<LandingPage />} />
+          <Route path="/stations"   element={<StationsPage />} />
+          <Route path="/dashboard"  element={<DashboardPage />} />
+          <Route path="/login"      element={<LoginPage />} />
+          <Route path="/signup"     element={<SignupPage />} />
+          <Route path="/settings"   element={<SettingsPage />} />
           <Route path="/components" element={<ComponentsPage />} />
-          <Route path="/features" element={<PlaceholderPage title="Features" />} />
-          <Route path="/login" element={<PlaceholderPage title="Anmelden" />} />
-          <Route path="/signup" element={<PlaceholderPage title="Registrieren" />} />
+          <Route path="/features"   element={<PlaceholderPage title="Features" />} />
         </Routes>
         <Footer />
       </ToastProvider>
