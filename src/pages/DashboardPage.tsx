@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -6,13 +6,15 @@ import {
 } from 'recharts'
 import {
   Fuel, TrendingDown, TrendingUp, Euro, Leaf, Gauge, MapPin,
-  Bell, Settings, Download, RefreshCw, ChevronRight, Star, Calendar,
-  Zap, Target,
+  Bell, Download, RefreshCw, ChevronRight, Star, Calendar,
+  Zap, Target, Plus,
 } from 'lucide-react'
 import {
   Card, CardHeader, CardTitle, CardContent, Badge, Button, useToast,
 } from '../components/ui'
 import { useT } from '../i18n/LocaleContext'
+import { useDashboardData } from '../hooks/useDashboardData'
+import { AddRefuelModal } from '../components/dashboard/AddRefuelModal'
 
 /* ─── Mock data ──────────────────────────────────────────────────────────── */
 const MONTHLY_COST = [
@@ -57,6 +59,11 @@ const VEHICLES = [
   { id: 'v1', name: 'VW Golf 8', plate: 'M-TP 2024', fuel: 'E10', consumption: '6.2L/100km', icon: '🚗', color: 'oklch(0.65_0.24_252)' },
   { id: 'v2', name: 'BMW 520d',  plate: 'M-BM 520',  fuel: 'Diesel', consumption: '5.8L/100km', icon: '🚙', color: 'oklch(0.68_0.27_340)' },
 ]
+
+function getWeekNum(d: Date): number {
+  const onejan = new Date(d.getFullYear(), 0, 1)
+  return Math.ceil((((d.getTime() - onejan.getTime()) / 86400000) + onejan.getDay() + 1) / 7)
+}
 
 /* ─── Sub-components ─────────────────────────────────────────────────────── */
 function KPICard({ icon: Icon, label, value, sub, color, trend, trendValue }: {
@@ -119,8 +126,63 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
 /* ─── Page ───────────────────────────────────────────────────────────────── */
 export default function DashboardPage() {
   const [activeVehicle, setActiveVehicle] = useState('v1')
+  const [addOpen, setAddOpen] = useState(false)
   const toast = useToast()
   const t = useT()
+  const { stats, refuels, loading, empty, refresh } = useDashboardData()
+
+  // Merge real data with mocks: use real stats when the user has logged refuels;
+  // otherwise the showcase mock data keeps the dashboard visually alive
+  const monthlyData = useMemo(
+    () => (stats && !empty ? stats.monthlyTotals.map(m => ({ month: m.month, cost: m.cost, liters: m.liters, avg: m.cost / Math.max(0.01, m.liters) })) : MONTHLY_COST),
+    [stats, empty]
+  )
+  const fuelSplitData = useMemo(() => {
+    if (!stats || empty) return FUEL_SPLIT
+    const palette = ['oklch(0.65_0.24_252)', 'oklch(0.82_0.16_200)', 'oklch(0.68_0.27_340)', 'oklch(0.74_0.18_155)']
+    return stats.fuelSplit.map((f, i) => ({ name: f.name, value: Math.round(f.value), color: palette[i % palette.length] }))
+  }, [stats, empty])
+  const priceHistoryData = useMemo(
+    () => (stats && !empty && stats.priceHistory.length > 0
+      ? stats.priceHistory.map(p => ({ day: new Date(p.day).getDate().toString(), price: p.price, avg: 1.80 }))
+      : PRICE_HISTORY),
+    [stats, empty]
+  )
+  const weeklyData = useMemo(
+    () => (stats && !empty
+      ? stats.weekly.map((w, i) => ({ week: `KW ${getWeekNum(new Date(w.weekStart))}`, fills: w.count, liters: 0 + i }))
+      : WEEKLY_FILL),
+    [stats, empty]
+  )
+  const recentList = useMemo(
+    () => (!empty ? refuels.map(r => ({
+      id: r.id,
+      station: r.stationName ?? 'Unbekannte Tankstelle',
+      type: r.fuelType,
+      liters: r.liters,
+      cost: r.totalCost,
+      date: new Date(r.refueledAt).toLocaleString('de-DE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      savings: 0,
+      icon: '⛽',
+    })) : RECENT),
+    [refuels, empty]
+  )
+
+  // KPI values: use real current-month numbers when available
+  const kpiMonthlyCost  = stats && !empty ? `${stats.currentMonth.totalCost.toFixed(0).replace('.', ',')} €` : '127 €'
+  const kpiLiters       = stats && !empty ? `${stats.currentMonth.totalLiters.toFixed(0)} L` : '71 L'
+  const kpiAvgPrice     = stats && !empty && stats.currentMonth.avgPricePerLiter > 0 ? `${stats.currentMonth.avgPricePerLiter.toFixed(3).replace('.', ',')} €` : '1,789 €'
+  const kpiCo2          = stats && !empty ? `${stats.co2EstimateKg.toFixed(1).replace('.', ',')} kg` : '3,4 kg'
+  const kpiRefuelCount  = stats && !empty ? stats.currentMonth.refuelCount : 2
+
+  // Trend vs previous month
+  const trendVsPrev = (() => {
+    if (!stats || empty) return { down: true, value: '−4.5%' }
+    const a = stats.currentMonth.totalCost, b = stats.previousMonth.totalCost
+    if (b === 0) return { down: a === 0, value: '–' }
+    const pct = ((a - b) / b) * 100
+    return { down: pct <= 0, value: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%` }
+  })()
 
   return (
     <main className="min-h-screen pt-20">
@@ -129,12 +191,18 @@ export default function DashboardPage() {
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('dashboard.title')}</h1>
-            <p className="mt-0.5 text-sm text-[var(--text-tertiary)]">{t('dashboard.subtitle')} · Mai 2026</p>
+            <p className="mt-0.5 text-sm text-[var(--text-tertiary)]">
+              {t('dashboard.subtitle')} · {new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}
+              {empty && !loading && <span className="ml-2 text-[oklch(0.82_0.17_80)]">· Demo-Daten (noch keine Tankvorgänge)</span>}
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info('3 Alerts')} />
-            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success('Export')} />
-            <Button variant="secondary" size="sm" icon={<RefreshCw />} onClick={() => toast.info(t('dashboard.refresh'))}>
+            <Button variant="primary" size="sm" icon={<Plus />} onClick={() => setAddOpen(true)}>
+              Tankvorgang
+            </Button>
+            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info('Keine neuen Alerts')} />
+            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success('Export', 'CSV wird vorbereitet…')} />
+            <Button variant="secondary" size="sm" icon={<RefreshCw className={loading ? 'animate-spin' : ''} />} onClick={() => { void refresh(); toast.info(t('dashboard.refresh')) }}>
               {t('dashboard.refresh')}
             </Button>
           </div>
@@ -167,10 +235,39 @@ export default function DashboardPage() {
 
         {/* KPI row */}
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <KPICard icon={Euro}       label={t('dashboard.monthlyCost')} value="127 €"   sub="vs. 133 € · April"      color="oklch(0.65_0.24_252)" trend="down" trendValue="−4.5%" />
-          <KPICard icon={Fuel}       label={t('dashboard.refueled')}    value="71 L"    sub={t('dashboard.refuels', { n: 2 })} color="oklch(0.82_0.16_200)" trend="down" trendValue="−4 L" />
-          <KPICard icon={TrendingDown} label={t('dashboard.avgPrice')} value="1.789 €" sub="E10"                  color="oklch(0.74_0.18_155)" trend="down" trendValue="−1.2%" />
-          <KPICard icon={Leaf}       label={t('dashboard.co2Saved')}    value="3.4 kg" sub="vs. April"            color="oklch(0.74_0.18_155)" trend="down" trendValue="−8%" />
+          <KPICard
+            icon={Euro}
+            label={t('dashboard.monthlyCost')}
+            value={kpiMonthlyCost}
+            sub={stats && !empty ? `${stats.previousMonth.totalCost.toFixed(0)} € im Vormonat` : 'vs. 133 € · April'}
+            color="oklch(0.65_0.24_252)"
+            trend={trendVsPrev.down ? 'down' : 'up'}
+            trendValue={trendVsPrev.value}
+          />
+          <KPICard
+            icon={Fuel}
+            label={t('dashboard.refueled')}
+            value={kpiLiters}
+            sub={t('dashboard.refuels', { n: kpiRefuelCount })}
+            color="oklch(0.82_0.16_200)"
+            trend="neutral"
+          />
+          <KPICard
+            icon={TrendingDown}
+            label={t('dashboard.avgPrice')}
+            value={kpiAvgPrice}
+            sub="diese Periode"
+            color="oklch(0.74_0.18_155)"
+            trend="neutral"
+          />
+          <KPICard
+            icon={Leaf}
+            label={t('dashboard.co2Saved')}
+            value={kpiCo2}
+            sub="CO₂ Ausstoß"
+            color="oklch(0.74_0.18_155)"
+            trend="neutral"
+          />
         </div>
 
         {/* Main charts */}
@@ -183,7 +280,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={MONTHLY_COST} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <AreaChart data={monthlyData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gradCost" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%"  stopColor="oklch(0.65_0.24_252)" stopOpacity={0.25} />
@@ -213,8 +310,8 @@ export default function DashboardPage() {
             <CardContent>
               <ResponsiveContainer width="100%" height={160}>
                 <PieChart>
-                  <Pie data={FUEL_SPLIT} cx="50%" cy="50%" innerRadius={48} outerRadius={70} paddingAngle={3} dataKey="value">
-                    {FUEL_SPLIT.map((entry, i) => (
+                  <Pie data={fuelSplitData} cx="50%" cy="50%" innerRadius={48} outerRadius={70} paddingAngle={3} dataKey="value">
+                    {fuelSplitData.map((entry, i) => (
                       <Cell key={i} fill={entry.color} stroke="transparent" />
                     ))}
                   </Pie>
@@ -222,7 +319,7 @@ export default function DashboardPage() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="mt-3 flex flex-col gap-1.5">
-                {FUEL_SPLIT.map(f => (
+                {fuelSplitData.map(f => (
                   <div key={f.name} className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ background: f.color }} />
@@ -246,7 +343,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={180}>
-                <LineChart data={PRICE_HISTORY} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
+                <LineChart data={priceHistoryData} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 0.05)" />
                   <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} interval={4} />
                   <YAxis tick={{ fontSize: 10, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} tickFormatter={v => v.toFixed(2)} />
@@ -265,7 +362,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={WEEKLY_FILL} margin={{ top: 4, right: 4, left: -28, bottom: 0 }} barSize={28}>
+                <BarChart data={weeklyData} margin={{ top: 4, right: 4, left: -28, bottom: 0 }} barSize={28}>
                   <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 0.05)" vertical={false} />
                   <XAxis dataKey="week" tick={{ fontSize: 11, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} />
@@ -287,7 +384,7 @@ export default function DashboardPage() {
                 <Button variant="ghost" size="xs" iconRight={<ChevronRight />}>{t('dashboard.viewAll')}</Button>
               </div>
               <div className="divide-y divide-[var(--border-subtle)]">
-                {RECENT.map((r, i) => (
+                {recentList.map((r, i) => (
                   <motion.div
                     key={r.id}
                     initial={{ opacity: 0, x: -12 }}
@@ -357,6 +454,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+      <AddRefuelModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={refresh} />
     </main>
   )
 }
