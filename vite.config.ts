@@ -18,6 +18,7 @@ export default defineConfig({
           'vendor-motion':   ['framer-motion'],
           'vendor-recharts': ['recharts'],
           'vendor-icons':    ['lucide-react'],
+          'vendor-leaflet':  ['leaflet', 'react-leaflet'],
         },
       },
     },

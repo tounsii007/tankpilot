@@ -272,4 +272,61 @@
     to   { opacity: 1; }
   }
   .animate-fade-in { animation: fade-in 0.35s ease forwards; }
+
+  /* Leaflet pulse keyframe used by user-location marker */
+  @keyframes tp-pulse {
+    0%   { transform: scale(0.7); opacity: 0.7; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+}
+
+/* ─── Leaflet style overrides ─────────────────────────────────────────────── */
+.leaflet-container {
+  font-family: var(--font-sans);
+  border-radius: 1rem;
+}
+.leaflet-container a { color: oklch(0.82 0.16 200); }
+
+/* Hide default leaflet attribution box border */
+.leaflet-control-attribution {
+  background: oklch(0 0 0 / 0.5) !important;
+  color: oklch(1 0 0 / 0.6) !important;
+  font-size: 9px !important;
+  padding: 1px 6px !important;
+  border-radius: 6px 0 0 0 !important;
+  backdrop-filter: blur(8px);
+}
+:root.light .leaflet-control-attribution {
+  background: oklch(1 0 0 / 0.7) !important;
+  color: oklch(0.34 0.030 250) !important;
+}
+
+/* Custom marker — remove default Leaflet styling */
+.tp-station-marker, .tp-user-marker {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Popup styling */
+.leaflet-popup-content-wrapper {
+  background: var(--bg-elev-2) !important;
+  color: var(--text-primary) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 32px -8px oklch(0 0 0 / 0.5) !important;
+  border: 1px solid var(--border-default);
+}
+.leaflet-popup-tip {
+  background: var(--bg-elev-2) !important;
+  box-shadow: 0 4px 16px -4px oklch(0 0 0 / 0.3) !important;
+}
+.leaflet-popup-content {
+  margin: 10px 14px !important;
+}
+.leaflet-popup-close-button {
+  color: var(--text-tertiary) !important;
+  padding: 4px 8px !important;
+  font-size: 16px !important;
+}
+.leaflet-popup-close-button:hover {
+  color: var(--text-primary) !important;
 }
