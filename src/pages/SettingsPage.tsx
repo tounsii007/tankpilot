@@ -1121,7 +1121,7 @@ function BillingTab() {
           {isPaid ? (
             <>
               <Button variant="secondary" onClick={() => navigate('/upgrade')}>Plan ändern</Button>
-              <Button variant="ghost" onClick={() => navigate('/settings')}>Rechnungen ansehen</Button>
+              <Button variant="ghost" onClick={() => navigate('/subscription')}>Rechnungen ansehen</Button>
             </>
           ) : (
             <Button variant="primary" fullWidth iconRight={<ChevronRight />} onClick={() => navigate('/upgrade')}>
