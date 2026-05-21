@@ -17,7 +17,12 @@ interface AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  login: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>
+  login: (email: string, password: string) => Promise<
+    | { ok: true }
+    | { ok: true; requiresMfa: true; mfaToken: string }
+    | { ok: false; error: string }
+  >
+  verifyMfa: (mfaToken: string, code: string) => Promise<{ ok: true; usedBackupCode?: boolean } | { ok: false; error: string }>
   register: (email: string, password: string, fullName?: string) => Promise<{ ok: true } | { ok: false; error: string; field?: string }>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -41,14 +46,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const data = await api<{ user: AuthUser }>('/api/auth/login', {
+      const data = await api<{ user?: AuthUser; requiresMfa?: boolean; mfaToken?: string }>('/api/auth/login', {
         method: 'POST', body: { email, password },
       })
-      setState({ status: 'authenticated', user: data.user })
-      return { ok: true } as const
+      if (data.requiresMfa && data.mfaToken) {
+        return { ok: true as const, requiresMfa: true as const, mfaToken: data.mfaToken }
+      }
+      if (data.user) {
+        setState({ status: 'authenticated', user: data.user })
+      }
+      return { ok: true as const }
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Anmeldung fehlgeschlagen'
-      return { ok: false, error: msg } as const
+      return { ok: false as const, error: msg }
+    }
+  }, [])
+
+  const verifyMfa = useCallback(async (mfaToken: string, code: string) => {
+    try {
+      const data = await api<{ user: AuthUser; usedBackupCode?: boolean }>('/api/auth/login/mfa', {
+        method: 'POST', body: { mfaToken, code },
+      })
+      setState({ status: 'authenticated', user: data.user })
+      return { ok: true as const, usedBackupCode: data.usedBackupCode }
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'MFA-Verifizierung fehlgeschlagen'
+      return { ok: false as const, error: msg }
     }
   }, [])
 
@@ -76,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthCtx.Provider value={{ ...state, login, register, logout, refresh }}>
+    <AuthCtx.Provider value={{ ...state, login, verifyMfa, register, logout, refresh }}>
       {children}
     </AuthCtx.Provider>
   )

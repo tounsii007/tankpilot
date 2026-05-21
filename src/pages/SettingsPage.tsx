@@ -960,12 +960,19 @@ interface ApiLoginEvent {
   createdAt: number
 }
 
+interface EnrollmentPayload { secret: string; otpauthUrl: string; qrDataUrl: string }
+
 function SecurityTab() {
   const t = useT()
   const toast = useToast()
   const [twoFA, setTwoFA] = useState(false)
-  const [twoFAStep, setTwoFAStep] = useState<'idle' | 'qr' | 'verify' | 'done'>('idle')
+  const [twoFAStep, setTwoFAStep] = useState<'idle' | 'qr' | 'verify' | 'done' | 'disable'>('idle')
+  const [enrollment, setEnrollment] = useState<EnrollmentPayload | null>(null)
   const [otpCode, setOtpCode] = useState('')
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null)
+  const [twoFAError, setTwoFAError] = useState<string | null>(null)
+  const [twoFASubmitting, setTwoFASubmitting] = useState(false)
+
   const [pwOpen, setPwOpen] = useState(false)
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' })
   const [pwErrors, setPwErrors] = useState<Record<string, string>>({})
@@ -979,34 +986,83 @@ function SecurityTab() {
     Promise.all([
       api<{ sessions: ApiSession[] }>('/api/auth/sessions').catch(() => ({ sessions: [] as ApiSession[] })),
       api<{ events: ApiLoginEvent[] }>('/api/auth/login-history').catch(() => ({ events: [] as ApiLoginEvent[] })),
-    ]).then(([s, e]) => {
+      api<{ enabled: boolean }>('/api/auth/2fa/status').catch(() => ({ enabled: false })),
+    ]).then(([s, e, twofa]) => {
       if (cancelled) return
       setSessions(s.sessions)
       setLoginEvents(e.events)
+      setTwoFA(twofa.enabled)
     })
     return () => { cancelled = true }
   }, [])
 
-  const handle2FA = () => {
-    if (twoFA) {
-      setTwoFA(false)
-      setTwoFAStep('idle')
-      toast.warning('2FA deaktiviert')
-    } else {
+  const start2FASetup = async () => {
+    setTwoFAError(null)
+    setTwoFASubmitting(true)
+    try {
+      const result = await api<EnrollmentPayload>('/api/auth/2fa/setup', { method: 'POST' })
+      setEnrollment(result)
       setTwoFAStep('qr')
+    } catch (err) {
+      setTwoFAError(err instanceof ApiError ? err.message : 'Setup fehlgeschlagen')
+    } finally {
+      setTwoFASubmitting(false)
     }
   }
 
-  const verify2FA = () => {
+  const handle2FAToggle = () => {
+    setTwoFAError(null)
+    if (twoFA) {
+      setTwoFAStep('disable')
+      setOtpCode('')
+    } else {
+      void start2FASetup()
+    }
+  }
+
+  const verify2FA = async () => {
+    setTwoFAError(null)
     if (otpCode.length !== 6) {
-      toast.error('6-stelliger Code erforderlich')
+      setTwoFAError('6-stelliger Code erforderlich')
       return
     }
-    setTwoFA(true)
-    setTwoFAStep('done')
-    setOtpCode('')
-    toast.success('2FA aktiviert', 'Dein Konto ist jetzt zusätzlich gesichert.')
-    setTimeout(() => setTwoFAStep('idle'), 1500)
+    setTwoFASubmitting(true)
+    try {
+      const result = await api<{ ok: boolean; backupCodes: string[] }>('/api/auth/2fa/enable', {
+        method: 'POST',
+        body: { code: otpCode },
+      })
+      setTwoFA(true)
+      setBackupCodes(result.backupCodes)
+      setTwoFAStep('done')
+      setOtpCode('')
+      toast.success('2FA aktiviert', 'Dein Konto ist jetzt zusätzlich gesichert.')
+    } catch (err) {
+      setTwoFAError(err instanceof ApiError ? err.message : 'Code ungültig')
+    } finally {
+      setTwoFASubmitting(false)
+    }
+  }
+
+  const disable2FA = async () => {
+    if (otpCode.length < 6) {
+      setTwoFAError('Bitte Code oder Backup-Code eingeben')
+      return
+    }
+    setTwoFASubmitting(true)
+    try {
+      await api('/api/auth/2fa/disable', { method: 'POST', body: { code: otpCode } })
+      setTwoFA(false)
+      setTwoFAStep('idle')
+      setOtpCode('')
+      setEnrollment(null)
+      setBackupCodes(null)
+      toast.warning('2FA deaktiviert')
+    } catch (err) {
+      setTwoFAError(err instanceof ApiError ? err.message : 'Deaktivierung fehlgeschlagen')
+    } finally {
+      setTwoFASubmitting(false)
+    }
   }
 
   const submitPw = (e: React.FormEvent) => {
@@ -1066,10 +1122,10 @@ function SecurityTab() {
               Schütze dein Konto mit einem zusätzlichen Code beim Anmelden. Empfohlen.
             </p>
           </div>
-          <Toggle checked={twoFA} onChange={handle2FA} />
+          <Toggle checked={twoFA} onChange={handle2FAToggle} disabled={twoFASubmitting} />
         </div>
 
-        {twoFAStep === 'qr' && (
+        {twoFAStep === 'qr' && enrollment && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
@@ -1078,46 +1134,30 @@ function SecurityTab() {
             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elev-2)] p-5">
               <p className="text-sm font-medium text-[var(--text-primary)] mb-3">Schritt 1/2 — Authenticator-App einrichten</p>
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-white">
-                  {/* Fake QR code */}
-                  <svg viewBox="0 0 100 100" className="h-28 w-28">
-                    <rect width="100" height="100" fill="white" />
-                    {Array.from({ length: 100 }).map((_, i) => {
-                      const x = (i % 10) * 10
-                      const y = Math.floor(i / 10) * 10
-                      // Pseudo-random pattern based on i
-                      const filled = ((i * 7 + 3) % 11) > 5
-                      return filled ? <rect key={i} x={x} y={y} width="9" height="9" fill="black" /> : null
-                    })}
-                    {/* Corner markers */}
-                    {[{ x: 0, y: 0 }, { x: 70, y: 0 }, { x: 0, y: 70 }].map(({ x, y }, i) => (
-                      <g key={i}>
-                        <rect x={x} y={y} width="30" height="30" fill="white" />
-                        <rect x={x} y={y} width="30" height="30" fill="none" stroke="black" strokeWidth="3" />
-                        <rect x={x + 10} y={y + 10} width="10" height="10" fill="black" />
-                      </g>
-                    ))}
-                  </svg>
-                </div>
+                <img
+                  src={enrollment.qrDataUrl}
+                  alt="QR-Code für Authenticator-App"
+                  className="h-32 w-32 shrink-0 rounded-xl bg-white"
+                />
                 <div className="flex-1">
                   <p className="text-xs text-[var(--text-tertiary)] mb-2">
-                    Scanne den QR-Code mit deiner Authenticator-App (Google Authenticator, Authy, 1Password, …).
+                    Scanne den QR-Code mit deiner Authenticator-App (Google Authenticator, Authy, 1Password, …) — oder gib das Secret manuell ein:
                   </p>
                   <div className="rounded-lg bg-[var(--bg-elev-3)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] break-all">
-                    JBSWY3DPEHPK3PXP — TankPilot
+                    {enrollment.secret}
                   </div>
                   <Button
                     variant="secondary"
                     size="sm"
                     className="mt-3"
-                    onClick={() => { navigator.clipboard?.writeText('JBSWY3DPEHPK3PXP'); toast.success('Code kopiert') }}
+                    onClick={() => { navigator.clipboard?.writeText(enrollment.secret); toast.success('Secret kopiert') }}
                   >
-                    Code kopieren
+                    Secret kopieren
                   </Button>
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-end gap-2">
-                <Button variant="ghost" onClick={() => setTwoFAStep('idle')}>Abbrechen</Button>
+                <Button variant="ghost" onClick={() => { setTwoFAStep('idle'); setEnrollment(null) }}>Abbrechen</Button>
                 <Button variant="primary" onClick={() => setTwoFAStep('verify')}>Weiter</Button>
               </div>
             </div>
@@ -1140,17 +1180,97 @@ function SecurityTab() {
                   pattern="[0-9]*"
                   maxLength={6}
                   value={otpCode}
-                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={e => { setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setTwoFAError(null) }}
                   placeholder="000000"
                   className="flex-1 h-12 rounded-xl border border-[var(--border-default)] glass px-4 text-center font-mono text-2xl tabular-nums tracking-[0.4em] text-[var(--text-primary)] outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
+                  autoFocus
                 />
-                <Button variant="primary" size="lg" onClick={verify2FA} disabled={otpCode.length !== 6}>Bestätigen</Button>
+                <Button variant="primary" size="lg" loading={twoFASubmitting} onClick={verify2FA} disabled={otpCode.length !== 6}>
+                  Bestätigen
+                </Button>
               </div>
+              {twoFAError && (
+                <p className="mt-2 text-xs text-[oklch(0.65_0.24_25)]">{twoFAError}</p>
+              )}
               <div className="mt-4 flex items-center justify-end">
-                <Button variant="ghost" size="sm" onClick={() => setTwoFAStep('idle')}>Abbrechen</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setTwoFAStep('idle'); setOtpCode('') }}>Abbrechen</Button>
               </div>
             </div>
           </motion.div>
+        )}
+
+        {twoFAStep === 'done' && backupCodes && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="rounded-2xl border border-[oklch(0.74_0.18_155/0.3)] bg-[oklch(0.74_0.18_155/0.06)] p-5">
+              <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">🎉 2FA aktiviert!</p>
+              <p className="text-xs text-[var(--text-tertiary)] mb-3">
+                <strong>Speichere diese Backup-Codes sicher</strong> — sie werden nur einmal angezeigt und können verwendet werden, falls du keinen Zugriff auf deine Authenticator-App hast.
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[var(--bg-elev-3)] px-3 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
+                {backupCodes.map(c => <div key={c} className="tracking-wider">{c}</div>)}
+              </div>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(backupCodes.join('\n'))
+                    toast.success('Backup-Codes kopiert')
+                  }}
+                >
+                  Alle kopieren
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => { setTwoFAStep('idle'); setBackupCodes(null) }}>
+                  Habe ich gespeichert
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {twoFAStep === 'disable' && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="rounded-2xl border border-[oklch(0.65_0.24_25/0.3)] bg-[oklch(0.65_0.24_25/0.05)] p-5">
+              <p className="text-sm font-medium text-[var(--text-primary)] mb-3">2FA deaktivieren</p>
+              <p className="text-xs text-[var(--text-tertiary)] mb-3">
+                Gib einen aktuellen Code aus deiner Authenticator-App oder einen Backup-Code ein:
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="text"
+                  maxLength={20}
+                  value={otpCode}
+                  onChange={e => { setOtpCode(e.target.value); setTwoFAError(null) }}
+                  placeholder="123456 oder abcde-12345"
+                  className="flex-1 h-10 rounded-xl border border-[var(--border-default)] glass px-3 text-sm font-mono text-[var(--text-primary)] outline-none focus:border-[oklch(0.65_0.24_25/0.5)]"
+                  autoFocus
+                />
+                <Button variant="danger" loading={twoFASubmitting} onClick={disable2FA}>
+                  Deaktivieren
+                </Button>
+              </div>
+              {twoFAError && <p className="mt-2 text-xs text-[oklch(0.65_0.24_25)]">{twoFAError}</p>}
+              <div className="mt-3 flex items-center justify-end">
+                <Button variant="ghost" size="sm" onClick={() => { setTwoFAStep('idle'); setOtpCode('') }}>Abbrechen</Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {twoFA && twoFAStep === 'idle' && (
+          <div className="mt-3 text-xs text-[var(--text-tertiary)]">
+            <Check className="inline h-3 w-3 mr-1 text-[oklch(0.74_0.18_155)]" />
+            2FA ist aktiv. Bei jeder Anmeldung wirst du nach einem Code gefragt.
+          </div>
         )}
       </Card>
 
