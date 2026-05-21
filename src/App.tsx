@@ -15,6 +15,7 @@ import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import SettingsPage from './pages/SettingsPage'
 import UpgradePage from './pages/UpgradePage'
+import CheckoutPage from './pages/CheckoutPage'
 import { useScrollToTop } from './hooks/useScrollToTop'
 
 import { useT } from './i18n/LocaleContext'
@@ -47,6 +48,7 @@ function AppInner() {
             <Route path="/signup"     element={<SignupPage />} />
             <Route path="/settings"   element={<SettingsPage />} />
             <Route path="/upgrade"    element={<UpgradePage />} />
+            <Route path="/checkout"   element={<CheckoutPage />} />
             <Route path="/components" element={<ComponentsPage />} />
             <Route path="/features"   element={<PlaceholderPage title="Features" />} />
           </Routes>
