@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, Fuel, User, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
@@ -39,6 +39,13 @@ export default function SignupPage() {
   const t = useT()
   const { register } = useAuth()
   const providers = useAuthProviders()
+  const [searchParams] = useSearchParams()
+
+  // Same open-redirect-safe `?next=` honoring as LoginPage.
+  const nextParam = searchParams.get('next')
+  const redirectTo = (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//'))
+    ? nextParam
+    : '/dashboard'
   const PERKS = [
     t('auth.perks.free'),
     t('auth.perks.coverage'),
@@ -74,7 +81,7 @@ export default function SignupPage() {
     }
 
     toast.success(t('auth.toastCreated'), t('auth.toastWelcome'))
-    setTimeout(() => navigate('/dashboard'), 600)
+    setTimeout(() => navigate(redirectTo), 600)
   }
 
   return (

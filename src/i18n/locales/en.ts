@@ -155,6 +155,7 @@ export const en: Record<TranslationKey, string> = {
   'dashboard.savedAmount':'{amount} € saved',
 
   // Auth
+  'auth.logout':          'Sign out',
   'auth.welcomeBack':     'Welcome back',
   'auth.noAccount':       'No account yet?',
   'auth.signupFree':      'Sign up free',
