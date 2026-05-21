@@ -9,6 +9,7 @@ import { StationDetailPanel } from '../components/stations/StationDetailPanel'
 import { FilterPanel, type FilterState } from '../components/stations/FilterPanel'
 import { STATIONS, USER_LOCATION } from '../components/stations/data'
 import { useTheme } from '../contexts/ThemeContext'
+import { useT } from '../i18n/LocaleContext'
 import type { FuelType, Station } from '../components/stations/types'
 
 const InteractiveMap = lazy(() => import('../components/stations/InteractiveMap'))
@@ -32,6 +33,7 @@ export default function StationsPage() {
   const [hovered, setHovered] = useState<Station | null>(null)
 
   const { resolved } = useTheme()
+  const t = useT()
 
   /* ─── Filter + sort pipeline ─────────────────────────────────────────── */
   const filtered = useMemo(() => {
@@ -83,15 +85,15 @@ export default function StationsPage() {
         {/* Page header */}
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Tankstellen finden</h1>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('stations.title')}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--text-tertiary)]">
               <MapPin className="h-3.5 w-3.5 text-[oklch(0.82_0.16_200)]" />
-              München · GPS-Standort aktiv
+              München · {t('stations.gpsActive')}
               <span className="ml-2 inline-flex h-1.5 w-1.5 rounded-full bg-[oklch(0.74_0.18_155)] animate-pulse" />
             </p>
           </div>
           <p className="text-xs text-[var(--text-disabled)]">
-            <span className="font-semibold text-[var(--text-secondary)]">{filtered.length}</span> von {STATIONS.length} Tankstellen · Preise live
+            {t('stations.foundOf', { found: filtered.length, total: STATIONS.length })}
           </p>
         </div>
 
@@ -99,7 +101,7 @@ export default function StationsPage() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px]">
             <Input
-              placeholder="Name, Adresse oder PLZ suchen…"
+              placeholder={t('stations.searchPlaceholder')}
               leftIcon={<Search />}
               value={query}
               onChange={e => setQuery(e.target.value)}
@@ -140,7 +142,7 @@ export default function StationsPage() {
             onClick={() => setShowFilters(v => !v)}
             className={showFilters || activeFilterCount > 0 ? 'border-[oklch(0.65_0.24_252/0.4)] text-[oklch(0.82_0.16_200)]' : ''}
           >
-            Filter
+            {t('stations.filter')}
             {activeFilterCount > 0 && (
               <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[oklch(0.65_0.24_252)] px-1 text-[10px] font-bold text-white">
                 {activeFilterCount}
@@ -168,15 +170,15 @@ export default function StationsPage() {
               <TrendingDown className="h-3.5 w-3.5 text-[oklch(0.74_0.18_155)]" />
             </div>
             <p className="text-sm text-[var(--text-secondary)]">
-              Günstigste Option: <span className="font-semibold text-[oklch(0.74_0.18_155)]">{cheapest.name}</span> mit{' '}
+              {t('stations.cheapestHint')}: <span className="font-semibold text-[oklch(0.74_0.18_155)]">{cheapest.name}</span> · {' '}
               <span className="font-bold tabular-nums text-[oklch(0.74_0.18_155)]">{cheapest.prices[fuelType].toFixed(3)} €/L</span>{' '}
-              — <span className="tabular-nums">{cheapest.distance} km</span> entfernt.
+              · <span className="tabular-nums">{cheapest.distance} km</span>
             </p>
             <button
               onClick={() => setSelected(cheapest)}
               className="ml-auto text-xs font-semibold text-[oklch(0.74_0.18_155)] hover:underline shrink-0"
             >
-              Ansehen →
+              {t('stations.view')} →
             </button>
           </motion.div>
         )}
@@ -195,11 +197,11 @@ export default function StationsPage() {
 
             {/* List meta */}
             <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
-              <span><span className="font-semibold text-[var(--text-secondary)]">{filtered.length}</span> Tankstellen gefunden</span>
+              <span><span className="font-semibold text-[var(--text-secondary)]">{filtered.length}</span> {t('stations.found')}</span>
               <div className="flex items-center gap-1">
                 <ArrowUpDown className="h-3 w-3" />
-                Sortiert nach{' '}
-                {filters.sortKey === 'price' ? 'Preis' : filters.sortKey === 'distance' ? 'Distanz' : 'Bewertung'}
+                {t('stations.sortBy')}: {' '}
+                {filters.sortKey === 'price' ? t('stations.sortPrice') : filters.sortKey === 'distance' ? t('stations.sortDistance') : t('stations.sortRating')}
               </div>
             </div>
 
@@ -214,10 +216,10 @@ export default function StationsPage() {
                     className="rounded-2xl glass px-6 py-12 text-center"
                   >
                     <Filter className="mx-auto mb-3 h-8 w-8 text-[var(--text-disabled)]" />
-                    <p className="text-sm font-medium text-[var(--text-secondary)]">Keine Tankstellen gefunden</p>
-                    <p className="mt-1 text-xs text-[var(--text-disabled)]">Passe deine Filter an oder erweitere die Distanz.</p>
+                    <p className="text-sm font-medium text-[var(--text-secondary)]">{t('stations.noResults')}</p>
+                    <p className="mt-1 text-xs text-[var(--text-disabled)]">{t('stations.noResultsHint')}</p>
                     <Button variant="ghost" size="sm" className="mt-3" onClick={() => setFilters(DEFAULT_FILTERS)}>
-                      Filter zurücksetzen
+                      {t('stations.reset')}
                     </Button>
                   </motion.div>
                 ) : (

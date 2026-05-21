@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, MapPin, TrendingDown, Shield, Star } from 'lucide-react'
+import { useT } from '../../i18n/LocaleContext'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -11,13 +12,13 @@ const fadeUp = {
   }),
 }
 
-const TRUST_ITEMS = [
-  { icon: Star, text: '4.9 ★ App-Bewertung' },
-  { icon: Shield, text: 'DSGVO-konform' },
-  { icon: TrendingDown, text: 'Ø 12% Ersparnis' },
-]
-
 export default function HeroSection() {
+  const t = useT()
+  const TRUST_ITEMS = [
+    { icon: Star,         text: t('landing.trust.rating') },
+    { icon: Shield,       text: t('landing.trust.gdpr') },
+    { icon: TrendingDown, text: t('landing.trust.savings') },
+  ]
   return (
     <section className="relative min-h-screen overflow-hidden pt-24 pb-16">
       {/* Background blobs */}
@@ -25,8 +26,6 @@ export default function HeroSection() {
         <div className="absolute -top-32 left-1/4 h-[52rem] w-[52rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,oklch(0.65_0.24_252/0.22),transparent_65%)] blur-3xl animate-aurora" />
         <div className="absolute top-1/4 -right-32 h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle_at_center,oklch(0.68_0.27_340/0.18),transparent_65%)] blur-3xl animate-aurora" style={{ animationDelay: '-6s' }} />
         <div className="absolute bottom-0 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,oklch(0.82_0.16_200/0.14),transparent_65%)] blur-3xl animate-aurora" style={{ animationDelay: '-12s' }} />
-        {/* Grid overlay */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><path d=%22M60 0H0v60%22 fill=%22none%22 stroke=%22oklch(1_0_0/0.025)%22 stroke-width=%221%22/></svg>')] bg-[size:60px_60px]" />
       </div>
 
       <div className="mx-auto max-w-6xl px-5 md:px-8">
@@ -45,7 +44,7 @@ export default function HeroSection() {
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[oklch(0.74_0.18_155)]" />
             </span>
             <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-              Deutschlands smarteste Tank-App
+              {t('landing.badge')}
             </span>
           </motion.div>
 
@@ -57,11 +56,11 @@ export default function HeroSection() {
             custom={1}
             className="text-balance text-[clamp(2.6rem,7vw,5rem)] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)]"
           >
-            Spare bei jedem Tank.
+            {t('landing.heroTitle1')}
             <br />
-            <span className="gradient-text">Intelligent. Einfach.</span>
+            <span className="gradient-text">{t('landing.heroTitle2')}</span>
             <br />
-            Jederzeit.
+            {t('landing.heroTitle3')}
           </motion.h1>
 
           {/* Subline */}
@@ -72,7 +71,7 @@ export default function HeroSection() {
             custom={2}
             className="mt-7 max-w-2xl text-pretty text-lg leading-relaxed text-[var(--text-secondary)] md:text-xl"
           >
-            TankPilot findet die günstigste Tankstelle auf deiner Route, trackt deine Kraftstoffkosten und zeigt dir, wann du am besten tankst — alles in Echtzeit.
+            {t('landing.heroSubtitle')}
           </motion.p>
 
           {/* CTAs */}
@@ -87,7 +86,7 @@ export default function HeroSection() {
               to="/signup"
               className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-[oklch(0.55_0.24_252)] via-[oklch(0.60_0.24_270)] to-[oklch(0.65_0.24_295)] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_32px_oklch(0.65_0.24_252/0.45)] transition-all duration-300 hover:shadow-[0_0_44px_oklch(0.65_0.24_252/0.6)] hover:scale-[1.03] active:scale-[0.98]"
             >
-              <span>Jetzt kostenlos starten</span>
+              <span>{t('landing.startFree')}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
               <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
             </Link>
@@ -96,7 +95,7 @@ export default function HeroSection() {
               className="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-default)] glass px-7 py-3.5 text-sm font-semibold text-[var(--text-primary)] transition-all duration-200 hover:border-[var(--border-strong)] hover:bg-[var(--border-subtle)]"
             >
               <MapPin className="h-4 w-4 text-[oklch(0.82_0.16_200)]" />
-              Tankstellen erkunden
+              {t('landing.exploreStations')}
             </Link>
           </motion.div>
 
@@ -145,9 +144,9 @@ export default function HeroSection() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   {/* Price card 1 */}
                   {[
-                    { name: 'ARAL A100', price: '1.789', type: 'E10', dist: '0.4 km', tag: 'Günstigste', color: 'oklch(0.74_0.18_155)', badge: 'bg-[oklch(0.74_0.18_155/0.15)] text-[oklch(0.74_0.18_155)]' },
-                    { name: 'Shell V-Power', price: '1.819', type: 'E10', dist: '1.1 km', tag: 'Beliebt', color: 'oklch(0.82_0.16_200)', badge: 'bg-[oklch(0.82_0.16_200/0.15)] text-[oklch(0.82_0.16_200)]' },
-                    { name: 'BP Connect', price: '1.832', type: 'E10', dist: '2.3 km', tag: 'Auf Route', color: 'oklch(0.82_0.17_80)', badge: 'bg-[oklch(0.82_0.17_80/0.15)] text-[oklch(0.82_0.17_80)]' },
+                    { name: 'ARAL A100', price: '1.789', type: 'E10', dist: '0.4 km', tag: t('landing.preview.cheapest'), color: 'oklch(0.74_0.18_155)', badge: 'bg-[oklch(0.74_0.18_155/0.15)] text-[oklch(0.74_0.18_155)]' },
+                    { name: 'Shell V-Power', price: '1.819', type: 'E10', dist: '1.1 km', tag: t('landing.preview.popular'),  color: 'oklch(0.82_0.16_200)', badge: 'bg-[oklch(0.82_0.16_200/0.15)] text-[oklch(0.82_0.16_200)]' },
+                    { name: 'BP Connect', price: '1.832', type: 'E10', dist: '2.3 km', tag: t('landing.preview.onRoute'),  color: 'oklch(0.82_0.17_80)', badge: 'bg-[oklch(0.82_0.17_80/0.15)] text-[oklch(0.82_0.17_80)]' },
                   ].map((s, i) => (
                     <div key={i} className="relative rounded-2xl glass p-4 transition-all duration-200 hover:border-[var(--border-strong)]">
                       <div className="flex items-start justify-between mb-3">
@@ -172,8 +171,7 @@ export default function HeroSection() {
                 <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[oklch(0.74_0.18_155/0.08)] border border-[oklch(0.74_0.18_155/0.2)] px-4 py-3">
                   <TrendingDown className="h-5 w-5 shrink-0 text-[oklch(0.74_0.18_155)]" />
                   <p className="text-sm text-[var(--text-secondary)]">
-                    <span className="font-semibold text-[oklch(0.74_0.18_155)]">Du sparst 2,15 € </span>
-                    bei 45L gegenüber der teuersten Option auf deiner Route.
+                    <span className="font-semibold text-[oklch(0.74_0.18_155)]">{t('landing.preview.savings')}</span>
                   </p>
                 </div>
               </div>

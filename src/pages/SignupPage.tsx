@@ -3,17 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, Fuel, User, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
-
-const PERKS = [
-  'Kostenlos & keine Kreditkarte',
-  'Preise von 180.000+ Tankstellen',
-  'Ø 12% Ersparnis pro Monat',
-]
+import { useT } from '../i18n/LocaleContext'
 
 function PasswordStrength({ pw }: { pw: string }) {
+  const t = useT()
   const score = [pw.length >= 8, /[A-Z]/.test(pw), /[0-9]/.test(pw), /[^A-Za-z0-9]/.test(pw)].filter(Boolean).length
-  const labels = ['', 'Schwach', 'Mittel', 'Gut', 'Stark']
-  const colors = ['', 'oklch(0.65_0.24_25)', 'oklch(0.82_0.17_80)', 'oklch(0.70_0.18_230)', 'oklch(0.74_0.18_155)']
+  const labels = ['', t('auth.pwStrengthWeak'), t('auth.pwStrengthMed'), t('auth.pwStrengthGood'), t('auth.pwStrengthStrong')]
+  const colors = ['', 'oklch(0.65 0.24 25)', 'oklch(0.82 0.17 80)', 'oklch(0.70 0.18 230)', 'oklch(0.74 0.18 155)']
   if (!pw) return null
   return (
     <div className="mt-1.5">
@@ -37,6 +33,12 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const navigate = useNavigate()
   const toast = useToast()
+  const t = useT()
+  const PERKS = [
+    t('auth.perks.free'),
+    t('auth.perks.coverage'),
+    t('auth.perks.savings'),
+  ]
 
   const validate = () => {
     const e: Record<string, string> = {}
@@ -56,7 +58,7 @@ export default function SignupPage() {
     setLoading(true)
     await new Promise(r => setTimeout(r, 1600))
     setLoading(false)
-    toast.success('Konto erstellt!', 'Willkommen bei TankPilot 🎉')
+    toast.success(t('auth.toastCreated'), t('auth.toastWelcome'))
     setTimeout(() => navigate('/dashboard'), 800)
   }
 
@@ -83,11 +85,11 @@ export default function SignupPage() {
           </Link>
 
           <h2 className="text-3xl font-extrabold leading-tight text-[var(--text-primary)]">
-            Smarter tanken.<br />
-            <span className="gradient-text">Ab heute.</span>
+            {t('auth.signupCTA')}<br />
+            <span className="gradient-text">{t('auth.signupCTA2')}</span>
           </h2>
           <p className="mt-4 text-[var(--text-secondary)] leading-relaxed">
-            Erstelle dein kostenloses Konto und spare mit jedem Tankvorgang. Keine versteckten Kosten, kein Abo-Zwang.
+            {t('auth.signupBlurb')}
           </p>
 
           <div className="mt-8 flex flex-col gap-3">
@@ -108,8 +110,8 @@ export default function SignupPage() {
               ))}
             </div>
             <div>
-              <p className="text-sm font-semibold text-[var(--text-primary)]">250.000+ zufriedene Fahrer</p>
-              <p className="text-xs text-[var(--text-tertiary)]">Schließe dich der Community an.</p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">{t('auth.communityDrivers')}</p>
+              <p className="text-xs text-[var(--text-tertiary)]">{t('auth.communityJoin')}</p>
             </div>
           </div>
         </motion.div>
@@ -122,13 +124,13 @@ export default function SignupPage() {
           className="w-full max-w-sm mx-auto md:mx-0 md:flex-none"
         >
           <div className="gradient-border rounded-3xl p-6 shadow-[var(--shadow-card)]">
-            <h1 className="mb-5 text-xl font-bold text-[var(--text-primary)]">Konto erstellen</h1>
+            <h1 className="mb-5 text-xl font-bold text-[var(--text-primary)]">{t('auth.createAccount')}</h1>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
               <Input
-                label="Name"
+                label={t('auth.fullName')}
                 type="text"
-                placeholder="Max Mustermann"
+                placeholder={t('auth.fullNamePh')}
                 leftIcon={<User />}
                 value={name}
                 onChange={e => { setName(e.target.value); setErrors(p => ({ ...p, name: undefined })) }}
@@ -136,9 +138,9 @@ export default function SignupPage() {
                 autoComplete="name"
               />
               <Input
-                label="E-Mail"
+                label={t('auth.email')}
                 type="email"
-                placeholder="deine@email.de"
+                placeholder={t('auth.emailPh')}
                 leftIcon={<Mail />}
                 value={email}
                 onChange={e => { setEmail(e.target.value); setErrors(p => ({ ...p, email: undefined })) }}
@@ -147,9 +149,9 @@ export default function SignupPage() {
               />
               <div>
                 <Input
-                  label="Passwort"
+                  label={t('auth.password')}
                   type={showPw ? 'text' : 'password'}
-                  placeholder="Mindestens 8 Zeichen"
+                  placeholder={t('auth.pwPh')}
                   leftIcon={<Lock />}
                   rightIcon={
                     <button type="button" onClick={() => setShowPw(v => !v)} className="cursor-pointer hover:text-[var(--text-primary)] transition-colors">
@@ -172,9 +174,9 @@ export default function SignupPage() {
                   className="mt-0.5 h-3.5 w-3.5 rounded accent-[oklch(0.65_0.24_252)] shrink-0"
                 />
                 <span className="text-xs text-[var(--text-tertiary)]">
-                  Ich akzeptiere die{' '}
-                  <Link to="#" className="text-[oklch(0.82_0.16_200)] hover:underline">AGB</Link> und{' '}
-                  <Link to="#" className="text-[oklch(0.82_0.16_200)] hover:underline">Datenschutzerklärung</Link>.
+                  {' '}
+                  <Link to="#" className="text-[oklch(0.82_0.16_200)] hover:underline">{t('auth.terms')}</Link> · {' '}
+                  <Link to="#" className="text-[oklch(0.82_0.16_200)] hover:underline">{t('auth.privacy')}</Link>
                 </span>
               </label>
               {errors.agreed && <p className="text-xs text-[oklch(0.65_0.24_25)]">{errors.agreed}</p>}
@@ -187,14 +189,14 @@ export default function SignupPage() {
                 loading={loading}
                 iconRight={!loading ? <ArrowRight /> : undefined}
               >
-                Kostenlos registrieren
+                {t('auth.signupFree')}
               </Button>
             </form>
 
             <p className="mt-4 text-center text-xs text-[var(--text-tertiary)]">
-              Schon ein Konto?{' '}
+              {t('auth.haveAccount')}{' '}
               <Link to="/login" className="font-medium text-[oklch(0.82_0.16_200)] hover:underline">
-                Anmelden
+                {t('nav.login')}
               </Link>
             </p>
           </div>

@@ -1,41 +1,19 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { UserPlus, MapPin, Navigation, TrendingDown } from 'lucide-react'
-
-const STEPS = [
-  {
-    number: '01',
-    icon: UserPlus,
-    title: 'Kostenlosen Account erstellen',
-    desc: 'Registriere dich in 30 Sekunden — kein Kreditkarte, kein Abo-Zwang. Einfach loslegen.',
-    color: 'oklch(0.82_0.16_200)',
-  },
-  {
-    number: '02',
-    icon: MapPin,
-    title: 'Standort & Fahrzeug eingeben',
-    desc: 'Teile deinen Standort und wähle dein Fahrzeug — TankPilot kennt den passenden Kraftstofftyp.',
-    color: 'oklch(0.65_0.24_252)',
-  },
-  {
-    number: '03',
-    icon: Navigation,
-    title: 'Beste Tankstelle auf der Route',
-    desc: 'TankPilot berechnet live, welche Tankstelle auf deiner Route das beste Preis-Umweg-Verhältnis bietet.',
-    color: 'oklch(0.68_0.27_340)',
-  },
-  {
-    number: '04',
-    icon: TrendingDown,
-    title: 'Tanken & sparen',
-    desc: 'Fahre zur empfohlenen Tankstelle und beobachte deine Ersparnis live — Monat für Monat.',
-    color: 'oklch(0.74_0.18_155)',
-  },
-]
+import { useT } from '../../i18n/LocaleContext'
 
 export default function HowItWorksSection() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
+  const t = useT()
+
+  const STEPS = [
+    { number: '01', icon: UserPlus,     title: t('howItWorks.s1.title'), desc: t('howItWorks.s1.desc'), color: 'oklch(0.82_0.16_200)' },
+    { number: '02', icon: MapPin,       title: t('howItWorks.s2.title'), desc: t('howItWorks.s2.desc'), color: 'oklch(0.65_0.24_252)' },
+    { number: '03', icon: Navigation,   title: t('howItWorks.s3.title'), desc: t('howItWorks.s3.desc'), color: 'oklch(0.68_0.27_340)' },
+    { number: '04', icon: TrendingDown, title: t('howItWorks.s4.title'), desc: t('howItWorks.s4.desc'), color: 'oklch(0.74_0.18_155)' },
+  ]
 
   return (
     <section ref={ref} className="relative py-24 overflow-hidden">
@@ -50,9 +28,9 @@ export default function HowItWorksSection() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="mb-16 text-center"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.68_0.27_340)] mb-3">So funktioniert es</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.68_0.27_340)] mb-3">{t('howItWorks.eyebrow')}</p>
           <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] md:text-4xl lg:text-5xl">
-            In 4 Schritten zum smarten Tanken
+            {t('howItWorks.title')}
           </h2>
         </motion.div>
 
@@ -91,7 +69,7 @@ export default function HowItWorksSection() {
 
                   <div className="pt-0.5">
                     <span className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: step.color }}>
-                      Schritt {step.number}
+                      {t('howItWorks.step')} {step.number}
                     </span>
                     <h3 className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{step.title}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-tertiary)]">{step.desc}</p>

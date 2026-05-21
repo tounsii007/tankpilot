@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { Toggle } from '../ui'
 import { BRAND_COLORS, type Brand } from './types'
+import { useT } from '../../i18n/LocaleContext'
 
 export type SortKey = 'price' | 'distance' | 'rating'
 
@@ -25,6 +26,7 @@ interface FilterPanelProps {
 }
 
 export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelProps) {
+  const t = useT()
   const toggleBrand = (b: Brand) => {
     const next = new Set(filters.selectedBrands)
     if (next.has(b)) next.delete(b)
@@ -53,20 +55,20 @@ export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelPro
             <div className="grid grid-cols-1 gap-5 px-5 py-4 md:grid-cols-2 lg:grid-cols-3">
               {/* Quick toggles */}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">Schnellfilter</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">{t('stations.quickFilters')}</p>
                 <div className="flex flex-col gap-2">
-                  <Toggle checked={filters.openOnly}      onChange={v => onChange({ ...filters, openOnly: v })}     label="Nur geöffnete" size="sm" />
-                  <Toggle checked={filters.favoritesOnly} onChange={v => onChange({ ...filters, favoritesOnly: v })} label="Nur Favoriten"  size="sm" />
+                  <Toggle checked={filters.openOnly}      onChange={v => onChange({ ...filters, openOnly: v })}     label={t('stations.openOnly')}      size="sm" />
+                  <Toggle checked={filters.favoritesOnly} onChange={v => onChange({ ...filters, favoritesOnly: v })} label={t('stations.favoritesOnly')} size="sm" />
                 </div>
               </div>
 
               {/* Distance + sort */}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">Distanz & Sortierung</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">{t('stations.distAndSort')}</p>
                 <div className="space-y-3">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-xs text-[var(--text-secondary)]">Max. Distanz</span>
+                      <span className="text-xs text-[var(--text-secondary)]">{t('stations.maxDistance')}</span>
                       <span className="text-xs font-semibold text-[oklch(0.82_0.16_200)] tabular-nums">{filters.maxDistance} km</span>
                     </div>
                     <input
@@ -86,9 +88,9 @@ export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelPro
                   </div>
                   <div className="flex items-center gap-1">
                     {([
-                      { key: 'price'    as const, label: 'Preis' },
-                      { key: 'distance' as const, label: 'Distanz' },
-                      { key: 'rating'   as const, label: 'Bewertung' },
+                      { key: 'price'    as const, label: t('stations.sortPrice') },
+                      { key: 'distance' as const, label: t('stations.sortDistance') },
+                      { key: 'rating'   as const, label: t('stations.sortRating') },
                     ]).map(({ key, label }) => (
                       <button
                         key={key}
@@ -108,7 +110,7 @@ export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelPro
 
               {/* Brand chips */}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">Marken</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">{t('stations.brands')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {ALL_BRANDS.map(b => {
                     const active = filters.selectedBrands.has(b)
@@ -133,7 +135,7 @@ export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelPro
 
               {/* Amenities */}
               <div className="md:col-span-2 lg:col-span-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">Ausstattung</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mb-2">{t('stations.amenities')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {ALL_AMENITIES.map(a => {
                     const active = filters.selectedAmenities.has(a)
@@ -158,14 +160,16 @@ export function FilterPanel({ open, filters, onChange, onReset }: FilterPanelPro
             {/* Footer with reset */}
             <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-5 py-2.5">
               <p className="text-[10px] text-[var(--text-disabled)]">
-                {filters.selectedBrands.size + filters.selectedAmenities.size + (filters.openOnly ? 1 : 0) + (filters.favoritesOnly ? 1 : 0)} Filter aktiv
+                {t('stations.activeFilters', {
+                  count: filters.selectedBrands.size + filters.selectedAmenities.size + (filters.openOnly ? 1 : 0) + (filters.favoritesOnly ? 1 : 0),
+                })}
               </p>
               <button
                 onClick={onReset}
                 className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <RotateCcw className="h-3 w-3" />
-                Zurücksetzen
+                {t('stations.reset')}
               </button>
             </div>
           </div>

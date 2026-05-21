@@ -1,55 +1,21 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { MapPin, TrendingDown, Bell, BarChart3, Navigation, RefreshCw } from 'lucide-react'
-
-const FEATURES = [
-  {
-    icon: MapPin,
-    title: 'Echtzeit-Preise',
-    desc: 'Live-Preise von über 180.000 Tankstellen in Deutschland, Österreich und der Schweiz — aktualisiert alle 5 Minuten.',
-    color: 'oklch(0.82_0.16_200)',
-    glow: 'oklch(0.82_0.16_200/0.2)',
-  },
-  {
-    icon: Navigation,
-    title: 'Route & Preis',
-    desc: 'TankPilot kombiniert deine Navigationsroute mit Preisdaten und findet die optimale Tankstelle auf dem Weg.',
-    color: 'oklch(0.65_0.24_252)',
-    glow: 'oklch(0.65_0.24_252/0.2)',
-  },
-  {
-    icon: Bell,
-    title: 'Preisalarm',
-    desc: 'Lege einen Wunschpreis fest und erhalte eine Push-Benachrichtigung, sobald eine Tankstelle in deiner Nähe diesen unterschreitet.',
-    color: 'oklch(0.68_0.27_340)',
-    glow: 'oklch(0.68_0.27_340/0.2)',
-  },
-  {
-    icon: BarChart3,
-    title: 'Kosten-Dashboard',
-    desc: 'Vollständige Übersicht über deine Tankkosten, Verbrauch und CO₂-Bilanz — aufgeteilt nach Wochen, Monaten und Jahren.',
-    color: 'oklch(0.74_0.18_155)',
-    glow: 'oklch(0.74_0.18_155/0.2)',
-  },
-  {
-    icon: TrendingDown,
-    title: 'Preisvorhersage',
-    desc: 'KI-gestützte Prognosen sagen dir, ob der Preis in den nächsten 24h steigen oder fallen wird — ideal für die Planung.',
-    color: 'oklch(0.82_0.17_80)',
-    glow: 'oklch(0.82_0.17_80/0.2)',
-  },
-  {
-    icon: RefreshCw,
-    title: 'Multi-Fahrzeug',
-    desc: 'Verwalte mehrere Fahrzeuge in einem Account. Benziner, Diesel, Hybrid oder E-Auto — TankPilot kennt alle.',
-    color: 'oklch(0.70_0.18_230)',
-    glow: 'oklch(0.70_0.18_230/0.2)',
-  },
-]
+import { useT } from '../../i18n/LocaleContext'
 
 export default function FeaturesSection() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
+  const t = useT()
+
+  const FEATURES = [
+    { icon: MapPin,      title: t('features.realtime.title'),  desc: t('features.realtime.desc'),  color: 'oklch(0.82_0.16_200)', glow: 'oklch(0.82_0.16_200/0.2)' },
+    { icon: Navigation,  title: t('features.route.title'),     desc: t('features.route.desc'),     color: 'oklch(0.65_0.24_252)', glow: 'oklch(0.65_0.24_252/0.2)' },
+    { icon: Bell,        title: t('features.alert.title'),     desc: t('features.alert.desc'),     color: 'oklch(0.68_0.27_340)', glow: 'oklch(0.68_0.27_340/0.2)' },
+    { icon: BarChart3,   title: t('features.dashboard.title'), desc: t('features.dashboard.desc'), color: 'oklch(0.74_0.18_155)', glow: 'oklch(0.74_0.18_155/0.2)' },
+    { icon: TrendingDown,title: t('features.predict.title'),   desc: t('features.predict.desc'),   color: 'oklch(0.82_0.17_80)',  glow: 'oklch(0.82_0.17_80/0.2)' },
+    { icon: RefreshCw,   title: t('features.multi.title'),     desc: t('features.multi.desc'),     color: 'oklch(0.70_0.18_230)', glow: 'oklch(0.70_0.18_230/0.2)' },
+  ]
 
   return (
     <section ref={ref} className="py-24">
@@ -61,12 +27,12 @@ export default function FeaturesSection() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="mb-16 max-w-2xl"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.65_0.24_252)] mb-3">Features</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.65_0.24_252)] mb-3">{t('features.eyebrow')}</p>
           <h2 className="text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] md:text-4xl lg:text-5xl">
-            Alles, was du zum smarten Tanken brauchst
+            {t('features.title')}
           </h2>
           <p className="mt-5 text-pretty text-lg leading-relaxed text-[var(--text-secondary)]">
-            Kein Rätselraten mehr. TankPilot gibt dir alle Werkzeuge, um bei jedem Tank das Beste herauszuholen.
+            {t('features.subtitle')}
           </p>
         </motion.div>
 
