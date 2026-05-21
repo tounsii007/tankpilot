@@ -229,4 +229,47 @@
     66%      { transform: translate3d(3%, -2%, 0) rotate(-1deg); }
   }
   .animate-aurora { animation: aurora 18s ease-in-out infinite; }
+
+  /* Mobile safe area helpers */
+  .pb-safe  { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pt-safe  { padding-top:    env(safe-area-inset-top,    0px); }
+
+  /* Touch target — minimum 44×44px for interactive elements on mobile */
+  .touch-target {
+    min-height: 44px;
+    min-width:  44px;
+  }
+
+  /* Prevent overscroll bounce on iOS */
+  .no-overscroll { overscroll-behavior: none; }
+
+  /* Tap highlight */
+  .no-tap-highlight { -webkit-tap-highlight-color: transparent; }
+
+  /* Horizontal scroll snap for card carousels */
+  .scroll-snap-x {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-snap-start { scroll-snap-align: start; }
+  .scroll-snap-center { scroll-snap-align: center; }
+
+  /* Hide scrollbar but keep scrollability */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  @keyframes slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .animate-slide-up { animation: slide-up 0.45s var(--ease-out-expo) forwards; }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .animate-fade-in { animation: fade-in 0.35s ease forwards; }
 }

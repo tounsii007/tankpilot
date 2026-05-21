@@ -1,0 +1,23 @@
+{
+  "name": "TankPilot – Smart Fueling",
+  "short_name": "TankPilot",
+  "description": "Intelligente Tankstellen-App. Beste Preise, smarte Routen, transparente Kosten.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["navigation", "utilities", "travel"],
+  "lang": "de",
+  "dir": "ltr",
+  "prefer_related_applications": false
+}
