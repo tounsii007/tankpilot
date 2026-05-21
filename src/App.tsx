@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { LocaleProvider } from './i18n/LocaleContext'
+import { AuthProvider } from './contexts/AuthContext'
 import { SubscriptionProvider } from './billing/SubscriptionContext'
 import { ToastProvider, ScrollToTopButton, Spinner } from './components/ui'
 import { PageTransition } from './components/layout/PageTransition'
@@ -79,13 +80,15 @@ export default function App() {
   return (
     <LocaleProvider>
       <ThemeProvider>
-        <SubscriptionProvider>
-          <BrowserRouter>
-            <ToastProvider>
-              <AppInner />
-            </ToastProvider>
-          </BrowserRouter>
-        </SubscriptionProvider>
+        <AuthProvider>
+          <SubscriptionProvider>
+            <BrowserRouter>
+              <ToastProvider>
+                <AppInner />
+              </ToastProvider>
+            </BrowserRouter>
+          </SubscriptionProvider>
+        </AuthProvider>
       </ThemeProvider>
     </LocaleProvider>
   )
