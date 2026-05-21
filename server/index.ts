@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
 import { cors } from 'hono/cors'
-import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
 
 import './db'                // initialize schema
@@ -14,15 +13,18 @@ import billingRoutes from './billing/routes'
 import userRoutes    from './user/routes'
 import refuelRoutes  from './refuels/routes'
 import notifRoutes   from './notifications/routes'
+import healthRoutes  from './routes/health'
 import { requestId } from './middleware/requestId'
+import { httpLogger } from './middleware/httpLogger'
 import { csrfGuard } from './middleware/csrf'
+import { logger } from './logger'
 
 const PORT = Number(process.env.PORT ?? 3001)
 
 const app = new Hono()
 
 app.use('*', requestId)
-app.use('*', logger())
+app.use('*', httpLogger)
 app.use('*', secureHeaders())
 
 // Strict CORS: only allow same-origin + dev Vite
@@ -41,7 +43,7 @@ app.use('/api/*', cors({
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }))
 
-app.get('/api/health', (c) => c.json({ ok: true, ts: Date.now() }))
+app.route('/api/health', healthRoutes)
 
 // Static-serve avatar uploads (content-addressed → immutable, long cache)
 app.get('/uploads/avatars/:filename', async (c) => {
@@ -87,12 +89,10 @@ app.route('/api/notifications', notifRoutes)
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
 app.onError((err, c) => {
-  // Avoid leaking internals in prod
-  if (process.env.NODE_ENV !== 'production') {
-    console.error('[server error]', err)
-  }
+  const requestId = ((c as unknown as { get: (k: string) => string | undefined }).get('requestId')) ?? '-'
+  logger.error({ err, requestId, path: new URL(c.req.url).pathname }, 'unhandled server error')
   return c.json({ error: 'Server error' }, 500)
 })
 
-console.log(`▲ TankPilot API listening on http://localhost:${PORT}`)
+logger.info({ port: PORT }, 'TankPilot API listening')
 serve({ fetch: app.fetch, port: PORT })
