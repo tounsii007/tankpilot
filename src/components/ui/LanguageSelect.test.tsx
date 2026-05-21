@@ -13,7 +13,7 @@ const OPTIONS = [
 describe('LanguageSelect', () => {
   it('shows current language and flag in the trigger button', () => {
     render(<LanguageSelect value="de" onChange={() => {}} options={OPTIONS} />)
-    const trigger = screen.getByRole('button')
+    const trigger = screen.getByRole('combobox')
     expect(within(trigger).getByText('Deutsch')).toBeInTheDocument()
     expect(within(trigger).getByRole('img')).toHaveAccessibleName('Deutsch')
   })
@@ -22,14 +22,14 @@ describe('LanguageSelect', () => {
     const user = userEvent.setup()
     render(<LanguageSelect value="de" onChange={() => {}} options={OPTIONS} />)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
   it('shows all options inside the dropdown', async () => {
     const user = userEvent.setup()
     render(<LanguageSelect value="de" onChange={() => {}} options={OPTIONS} />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(3)
     expect(options[0]).toHaveTextContent('Deutsch')
@@ -40,7 +40,7 @@ describe('LanguageSelect', () => {
   it('marks the active option with aria-selected="true"', async () => {
     const user = userEvent.setup()
     render(<LanguageSelect value="en" onChange={() => {}} options={OPTIONS} />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     const options = screen.getAllByRole('option')
     expect(options[0]).toHaveAttribute('aria-selected', 'false')
     expect(options[1]).toHaveAttribute('aria-selected', 'true')
@@ -51,7 +51,7 @@ describe('LanguageSelect', () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
     render(<LanguageSelect value="de" onChange={onChange} options={OPTIONS} />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     await user.click(screen.getByRole('option', { name: /Français/i }))
     expect(onChange).toHaveBeenCalledWith('fr')
   })
@@ -60,7 +60,7 @@ describe('LanguageSelect', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<LanguageSelect value="de" onChange={onChange} options={OPTIONS} />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: /English/i }))
     await waitFor(() => {
@@ -71,7 +71,7 @@ describe('LanguageSelect', () => {
   it('closes on Escape', async () => {
     const user = userEvent.setup()
     render(<LanguageSelect value="de" onChange={() => {}} options={OPTIONS} />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('combobox'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => {
