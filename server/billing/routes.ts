@@ -11,6 +11,10 @@ import {
   findActiveSubscription, recordPayment, listPayments, describePayment,
 } from './subscriptions'
 import { stripe, STRIPE_MOCK_MODE } from './stripe'
+import {
+  createOrder as paypalCreateOrder, captureOrder as paypalCaptureOrder,
+  PAYPAL_MOCK_MODE, PAYPAL_CLIENT_ID,
+} from './paypal'
 
 const router = new Hono()
 
@@ -25,9 +29,10 @@ router.get('/config', (c) => {
       publishableKey: process.env.VITE_STRIPE_PUBLISHABLE_KEY ?? null,
     },
     paypal: {
-      enabled: !!process.env.VITE_PAYPAL_CLIENT_ID,
-      mock: !process.env.VITE_PAYPAL_CLIENT_ID,
-      clientId: process.env.VITE_PAYPAL_CLIENT_ID ?? null,
+      enabled: true,
+      mock: PAYPAL_MOCK_MODE,
+      // Smart Buttons SDK needs a client id. Use "sb" (sandbox) when none set.
+      clientId: PAYPAL_CLIENT_ID || 'sb',
     },
   })
 })
@@ -269,6 +274,104 @@ router.post('/subscription/cancel', requireAuth, (c) => {
 router.post('/subscription/reactivate', requireAuth, (c) => {
   const sub = reactivateSubscription(c.get('userId'))
   return c.json({ subscription: sub })
+})
+
+/* ─── PayPal: POST /api/billing/paypal/create-order ──────────────────────── */
+const PaypalCreateSchema = z.object({
+  planId:    z.enum(['plus', 'pro']),
+  cycle:     z.enum(['monthly', 'yearly']),
+  promoCode: z.string().max(40).optional(),
+})
+
+router.post('/paypal/create-order',
+  requireAuth,
+  rateLimit({ name: 'paypal-create', max: 20, windowS: 60 }),
+  async (c) => {
+    const body = await c.req.json().catch(() => null)
+    const parsed = PaypalCreateSchema.safeParse(body)
+    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+
+    const userId = c.get('userId')
+    const { planId, cycle, promoCode } = parsed.data
+    const subtotal = billingAmountCents(planId as PlanId, cycle as BillingCycle)
+    const promo = promoCode ? applyPromo(subtotal, promoCode) : { discountCents: 0, valid: false }
+    const net = Math.max(0, subtotal - promo.discountCents)
+    const tax = Math.round(net * TAX_RATE)
+    const total = net + tax
+
+    try {
+      const order = await paypalCreateOrder({
+        userId,
+        amountCents: total,
+        currency: 'EUR',
+        description: describePayment(planId as PlanId, cycle as BillingCycle),
+      })
+      return c.json({
+        orderId: order.id,
+        amountCents: total,
+        breakdown: { subtotalCents: subtotal, discountCents: promo.discountCents, netCents: net, taxCents: tax, totalCents: total },
+        mock: PAYPAL_MOCK_MODE,
+      })
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.error('[paypal create]', err)
+      return c.json({ error: 'PayPal-Bestellung fehlgeschlagen' }, 502)
+    }
+  }
+)
+
+/* ─── PayPal: POST /api/billing/paypal/capture-order ─────────────────────── */
+const PaypalCaptureSchema = z.object({
+  orderId: z.string().min(1),
+  planId:  z.enum(['plus', 'pro']),
+  cycle:   z.enum(['monthly', 'yearly']),
+})
+
+router.post('/paypal/capture-order', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = PaypalCaptureSchema.safeParse(body)
+  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+
+  const userId = c.get('userId')
+  const { orderId, planId, cycle } = parsed.data
+
+  let captured
+  try {
+    captured = await paypalCaptureOrder(orderId)
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'production') console.error('[paypal capture]', err)
+    return c.json({ error: 'PayPal-Capture fehlgeschlagen' }, 502)
+  }
+
+  if (captured.status !== 'COMPLETED') {
+    return c.json({ error: `PayPal status: ${captured.status}` }, 402)
+  }
+
+  // Recompute server-side authoritative amount in case mock returned 0
+  let amountCents = captured.amountCents
+  if (amountCents === 0) {
+    const net = billingAmountCents(planId as PlanId, cycle as BillingCycle)
+    amountCents = net + Math.round(net * TAX_RATE)
+  }
+
+  const sub = activateSubscription({
+    userId, planId: planId as PlanId, cycle: cycle as BillingCycle,
+    provider: 'paypal', providerSubscriptionId: orderId,
+  })
+
+  const payment = recordPayment({
+    userId,
+    subscriptionId: sub.id,
+    provider: 'paypal',
+    providerPiId: orderId,
+    amountCents,
+    currency: captured.currency.toLowerCase(),
+    status: 'succeeded',
+    method: 'paypal',
+    last4: null,
+    description: describePayment(planId as PlanId, cycle as BillingCycle),
+  })
+
+  return c.json({ subscription: sub, payment, payerEmail: captured.payerEmail })
 })
 
 export default router
