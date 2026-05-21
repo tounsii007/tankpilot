@@ -8,6 +8,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../../middleware/auth'
 import { rateLimit } from '../../middleware/rateLimit'
+import { parseBody } from '../../middleware/validate'
 import {
   isTwoFactorEnabled, startTwoFactorEnrollment, confirmAndEnableTwoFactor,
   disableTwoFactor, regenerateBackupCodes,
@@ -36,11 +37,10 @@ router.post('/2fa/setup',
 const TwoFaCodeSchema = z.object({ code: z.string().min(6).max(20) })
 
 router.post('/2fa/enable', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = TwoFaCodeSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const v = await parseBody(c, TwoFaCodeSchema)
+  if (!v.ok) return v.response
 
-  const r = confirmAndEnableTwoFactor(c.get('userId'), parsed.data.code)
+  const r = confirmAndEnableTwoFactor(c.get('userId'), v.data.code)
   if (!r.ok) {
     const messages: Record<string, string> = {
       no_enrollment:    'Bitte zuerst /2fa/setup aufrufen',
@@ -54,19 +54,17 @@ router.post('/2fa/enable', requireAuth, async (c) => {
 })
 
 router.post('/2fa/disable', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = TwoFaCodeSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
-  const r = disableTwoFactor(c.get('userId'), parsed.data.code)
+  const v = await parseBody(c, TwoFaCodeSchema)
+  if (!v.ok) return v.response
+  const r = disableTwoFactor(c.get('userId'), v.data.code)
   if (!r.ok) return c.json({ error: 'Deaktivierung fehlgeschlagen', reason: r.reason }, 400)
   return c.json({ ok: true })
 })
 
 router.post('/2fa/regenerate-backup-codes', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = TwoFaCodeSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
-  const r = regenerateBackupCodes(c.get('userId'), parsed.data.code)
+  const v = await parseBody(c, TwoFaCodeSchema)
+  if (!v.ok) return v.response
+  const r = regenerateBackupCodes(c.get('userId'), v.data.code)
   if (!r.ok) return c.json({ error: 'Code ungültig (Backup-Codes nicht erlaubt)' }, 401)
   return c.json({ ok: true, codes: r.codes })
 })

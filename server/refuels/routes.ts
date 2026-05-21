@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { db } from '../db'
 import { requireAuth } from '../middleware/auth'
+import { parseBody } from '../middleware/validate'
 import { randomToken } from '../auth/hash'
 import type { RefuelRow } from './db'
 
@@ -59,13 +60,12 @@ router.get('/', requireAuth, (c) => {
 
 /* ─── POST /api/refuels ──────────────────────────────────────────────────── */
 router.post('/', requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => null)
-  const parsed = RefuelSchema.safeParse(body)
-  if (!parsed.success) return c.json({ error: 'Eingaben ungültig', issues: parsed.error.flatten() }, 400)
+  const v = await parseBody(c, RefuelSchema, { includeIssues: true })
+  if (!v.ok) return v.response
 
   // Verify vehicle ownership if provided
-  if (parsed.data.vehicleId) {
-    const owner = db.prepare(`SELECT user_id FROM vehicles WHERE id = ?`).get(parsed.data.vehicleId) as { user_id: string } | undefined
+  if (v.data.vehicleId) {
+    const owner = db.prepare(`SELECT user_id FROM vehicles WHERE id = ?`).get(v.data.vehicleId) as { user_id: string } | undefined
     if (!owner || owner.user_id !== c.get('userId')) {
       return c.json({ error: 'Fahrzeug nicht gefunden' }, 404)
     }
@@ -73,8 +73,8 @@ router.post('/', requireAuth, async (c) => {
 
   const id = randomToken(16)
   const now = Date.now()
-  const refueledAt = parsed.data.refueledAt ?? now
-  const totalCost = +(parsed.data.liters * parsed.data.pricePerLiter).toFixed(2)
+  const refueledAt = v.data.refueledAt ?? now
+  const totalCost = +(v.data.liters * v.data.pricePerLiter).toFixed(2)
 
   db.prepare(`
     INSERT INTO refuels
@@ -82,10 +82,10 @@ router.post('/', requireAuth, async (c) => {
        station_name, station_brand, odometer_km, notes, refueled_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    id, c.get('userId'), parsed.data.vehicleId ?? null, parsed.data.fuelType,
-    parsed.data.liters, parsed.data.pricePerLiter, totalCost,
-    parsed.data.stationName ?? null, parsed.data.stationBrand ?? null,
-    parsed.data.odometerKm ?? null, parsed.data.notes ?? null,
+    id, c.get('userId'), v.data.vehicleId ?? null, v.data.fuelType,
+    v.data.liters, v.data.pricePerLiter, totalCost,
+    v.data.stationName ?? null, v.data.stationBrand ?? null,
+    v.data.odometerKm ?? null, v.data.notes ?? null,
     refueledAt, now,
   )
 
