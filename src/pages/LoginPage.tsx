@@ -17,9 +17,14 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const t = useT()
-  const { login } = useAuth()
+  const { login, verifyMfa } = useAuth()
   const providers = useAuthProviders()
   const [searchParams] = useSearchParams()
+
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfaCode, setMfaCode] = useState('')
+  const [mfaError, setMfaError] = useState<string | null>(null)
+  const [mfaLoading, setMfaLoading] = useState(false)
 
   // Surface OAuth errors + reset-success messages from query params
   useEffect(() => {
@@ -61,7 +66,36 @@ export default function LoginPage() {
       return
     }
 
+    if ('requiresMfa' in result && result.requiresMfa) {
+      setMfaToken(result.mfaToken)
+      return
+    }
+
     toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
+    setTimeout(() => navigate('/dashboard'), 600)
+  }
+
+  const submitMfa = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!mfaToken) return
+    setMfaError(null)
+    if (mfaCode.length < 6) {
+      setMfaError('Bitte 6-stelligen Code oder Backup-Code eingeben')
+      return
+    }
+    setMfaLoading(true)
+    const r = await verifyMfa(mfaToken, mfaCode)
+    setMfaLoading(false)
+    if (!r.ok) {
+      setMfaError(r.error)
+      toast.error('MFA fehlgeschlagen', r.error)
+      return
+    }
+    if (r.usedBackupCode) {
+      toast.warning('Backup-Code verwendet', 'Bitte erstelle bei Gelegenheit neue Codes in den Einstellungen.')
+    } else {
+      toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
+    }
     setTimeout(() => navigate('/dashboard'), 600)
   }
 
@@ -100,6 +134,43 @@ export default function LoginPage() {
           transition={{ delay: 0.1, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
           className="gradient-border rounded-3xl p-6 shadow-[var(--shadow-card)]"
         >
+          {/* MFA step */}
+          {mfaToken ? (
+            <form onSubmit={submitMfa} noValidate className="flex flex-col gap-4">
+              <div>
+                <p className="font-semibold text-[var(--text-primary)]">Zwei-Faktor-Code</p>
+                <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                  Gib den 6-stelligen Code aus deiner Authenticator-App oder einen Backup-Code ein.
+                </p>
+              </div>
+              <input
+                type="text"
+                inputMode="text"
+                value={mfaCode}
+                onChange={e => { setMfaCode(e.target.value); setMfaError(null) }}
+                placeholder="123456 oder abcde-12345"
+                maxLength={20}
+                autoFocus
+                className="h-12 w-full rounded-xl border border-[var(--border-default)] glass px-4 text-center font-mono text-xl tabular-nums tracking-[0.3em] text-[var(--text-primary)] outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
+              />
+              {mfaError && (
+                <div className="rounded-xl border border-[oklch(0.65_0.24_25/0.3)] bg-[oklch(0.65_0.24_25/0.08)] px-3 py-2 text-xs text-[oklch(0.65_0.24_25)]">
+                  {mfaError}
+                </div>
+              )}
+              <Button type="submit" variant="primary" size="lg" fullWidth loading={mfaLoading}>
+                Bestätigen
+              </Button>
+              <button
+                type="button"
+                onClick={() => { setMfaToken(null); setMfaCode(''); setMfaError(null) }}
+                className="text-center text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              >
+                Zurück zur Anmeldung
+              </button>
+            </form>
+          ) : (<>
+
           {/* Social auth */}
           {providers?.google.enabled && (
             <>
@@ -171,6 +242,7 @@ export default function LoginPage() {
               {t('auth.signIn')}
             </Button>
           </form>
+          </>)}
         </motion.div>
 
         <motion.p

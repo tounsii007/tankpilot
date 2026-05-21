@@ -19,6 +19,11 @@ import {
 import { randomToken } from './hash'
 import { issuePasswordReset, consumePasswordReset, issueEmailVerification, consumeEmailVerification } from './tokens'
 import { listRecentEmails } from './email'
+import {
+  isTwoFactorEnabled, startTwoFactorEnrollment, confirmAndEnableTwoFactor,
+  disableTwoFactor, verifyTwoFactor, regenerateBackupCodes,
+  createMfaChallenge, consumeMfaChallenge,
+} from './twofa'
 
 const router = new Hono()
 
@@ -114,6 +119,20 @@ router.post('/login',
       return c.json({ error: 'Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.' }, 401)
     }
 
+    // If 2FA is enabled, return an MFA challenge instead of issuing a session
+    if (isTwoFactorEnabled(result.user.id)) {
+      const challengeToken = createMfaChallenge(result.user.id)
+      logLoginEvent({
+        userId: result.user.id, email: result.user.email, eventType: 'login_success',
+        provider: 'password', success: true, failureReason: 'mfa_pending',
+        userAgent: ua, ip,
+      })
+      return c.json({
+        requiresMfa: true,
+        mfaToken: challengeToken,
+      })
+    }
+
     const { sessionId, refreshToken } = createSession({
       userId: result.user.id, userAgent: ua, ip, ttlSeconds: REFRESH_TOKEN_TTL_S,
     })
@@ -126,6 +145,57 @@ router.post('/login',
     })
 
     return c.json({ user: result.user })
+  }
+)
+
+/* ─── POST /api/auth/login/mfa ───────────────────────────────────────────── */
+const MfaVerifySchema = z.object({
+  mfaToken: z.string().min(8).max(128),
+  code:     z.string().min(6).max(20),
+})
+
+router.post('/login/mfa',
+  rateLimit({ name: 'mfa-verify', max: 20, windowS: 15 * 60 }),
+  async (c) => {
+    const body = await c.req.json().catch(() => null)
+    const parsed = MfaVerifySchema.safeParse(body)
+    if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+
+    const challenge = consumeMfaChallenge(parsed.data.mfaToken)
+    if (!challenge) return c.json({ error: 'Challenge abgelaufen oder ungültig' }, 401)
+
+    const verify = verifyTwoFactor(challenge.userId, parsed.data.code)
+    if (!verify.ok) {
+      const user = findUserById(challenge.userId)
+      logLoginEvent({
+        userId: challenge.userId,
+        email: user?.email ?? '',
+        eventType: 'login_failed',
+        provider: 'password',
+        success: false,
+        failureReason: 'invalid_2fa_code',
+        userAgent: c.req.header('user-agent') ?? null,
+        ip: clientIp(c),
+      })
+      return c.json({ error: 'Code ungültig' }, 401)
+    }
+
+    const user = findUserById(challenge.userId)
+    if (!user) return c.json({ error: 'User nicht gefunden' }, 404)
+
+    const { sessionId, refreshToken } = createSession({
+      userId: user.id,
+      userAgent: c.req.header('user-agent') ?? null,
+      ip: clientIp(c),
+      ttlSeconds: REFRESH_TOKEN_TTL_S,
+    })
+    const accessToken = await signAccessToken({ sub: user.id, email: user.email })
+    setAuthCookies(c, { accessToken, refreshToken, sessionId })
+
+    return c.json({
+      user: rowToDto(user),
+      usedBackupCode: verify.usedBackupCode === true,
+    })
   }
 )
 
@@ -471,6 +541,62 @@ router.get('/_dev/recent-emails', requireAuth, (c) => {
   if (process.env.NODE_ENV === 'production') return c.json({ error: 'Not available' }, 404)
   const emails = listRecentEmails(c.get('userEmail'), 5)
   return c.json({ emails })
+})
+
+/* ─── 2FA management ─────────────────────────────────────────────────────── */
+router.get('/2fa/status', requireAuth, (c) => {
+  return c.json({ enabled: isTwoFactorEnabled(c.get('userId')) })
+})
+
+router.post('/2fa/setup',
+  requireAuth,
+  rateLimit({ name: '2fa-setup', max: 5, windowS: 60 * 10 }),
+  async (c) => {
+    try {
+      const result = await startTwoFactorEnrollment(c.get('userId'))
+      return c.json(result)
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : '2FA-Setup fehlgeschlagen' }, 400)
+    }
+  }
+)
+
+const TwoFaCodeSchema = z.object({ code: z.string().min(6).max(20) })
+
+router.post('/2fa/enable', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = TwoFaCodeSchema.safeParse(body)
+  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+
+  const r = confirmAndEnableTwoFactor(c.get('userId'), parsed.data.code)
+  if (!r.ok) {
+    const messages: Record<string, string> = {
+      no_enrollment:    'Bitte zuerst /2fa/setup aufrufen',
+      expired:          'Setup abgelaufen, bitte erneut starten',
+      invalid_code:     'Code ungültig — prüfe deine Authenticator-App',
+      already_enabled:  '2FA ist bereits aktiviert',
+    }
+    return c.json({ error: messages[r.reason ?? ''] ?? r.reason, reason: r.reason }, 400)
+  }
+  return c.json({ ok: true, backupCodes: r.backupCodes })
+})
+
+router.post('/2fa/disable', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = TwoFaCodeSchema.safeParse(body)
+  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const r = disableTwoFactor(c.get('userId'), parsed.data.code)
+  if (!r.ok) return c.json({ error: 'Deaktivierung fehlgeschlagen', reason: r.reason }, 400)
+  return c.json({ ok: true })
+})
+
+router.post('/2fa/regenerate-backup-codes', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = TwoFaCodeSchema.safeParse(body)
+  if (!parsed.success) return c.json({ error: 'Eingaben ungültig' }, 400)
+  const r = regenerateBackupCodes(c.get('userId'), parsed.data.code)
+  if (!r.ok) return c.json({ error: 'Code ungültig (Backup-Codes nicht erlaubt)' }, 401)
+  return c.json({ ok: true, codes: r.codes })
 })
 
 export default router
