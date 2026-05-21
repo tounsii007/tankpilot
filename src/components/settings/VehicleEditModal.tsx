@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Car, Fuel, Calendar, Hash, Gauge, Palette } from 'lucide-react'
 import { Modal, Input, Select, Button, Badge } from '../ui'
+import { useT } from '../../i18n/LocaleContext'
 
 export interface Vehicle {
   id: string
@@ -43,6 +44,7 @@ const emptyVehicle = (): Vehicle => ({
 })
 
 export function VehicleEditModal({ open, onClose, onSave, onDelete, vehicle }: VehicleEditModalProps) {
+  const t = useT()
   const [draft, setDraft] = useState<Vehicle>(vehicle ?? emptyVehicle())
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -65,10 +67,10 @@ export function VehicleEditModal({ open, onClose, onSave, onDelete, vehicle }: V
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const errs: Record<string, string> = {}
-    if (!draft.name.trim())  errs.name  = 'Pflichtfeld'
-    if (!draft.brand.trim()) errs.brand = 'Pflichtfeld'
-    if (!draft.model.trim()) errs.model = 'Pflichtfeld'
-    if (draft.year < 1900 || draft.year > new Date().getFullYear() + 1) errs.year = 'Ungültiges Jahr'
+    if (!draft.name.trim())  errs.name  = t('validation.required')
+    if (!draft.brand.trim()) errs.brand = t('validation.required')
+    if (!draft.model.trim()) errs.model = t('validation.required')
+    if (draft.year < 1900 || draft.year > new Date().getFullYear() + 1) errs.year = t('validation.yearInvalid')
     if (draft.tankSize < 1 || draft.tankSize > 500) errs.tankSize = '1–500 L'
     if (draft.avgConsumption < 0 || draft.avgConsumption > 50) errs.avgConsumption = '0–50'
     if (Object.keys(errs).length) { setErrors(errs); return }

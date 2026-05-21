@@ -6,6 +6,7 @@ import {
   Sparkles, ArrowRight, Tag, MapPin, User, Mail,
 } from 'lucide-react'
 import { Button, Input, Badge, useToast } from '../components/ui'
+import { useT } from '../i18n/LocaleContext'
 import {
   getPlan, priceFor, yearlySavingsPct, type PlanId, type BillingCycle,
 } from '../billing/plans'
@@ -51,6 +52,7 @@ export default function CheckoutPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const t = useT()
   const { upgrade, refresh: refreshSubscription } = useSubscription()
   const { status: authStatus, user } = useAuth()
   const billingConfig = useBillingConfig()
@@ -123,11 +125,11 @@ export default function CheckoutPage() {
   const goNext = () => {
     if (step === 'billing') {
       const errs: Record<string, string> = {}
-      if (!billing.fullName.trim()) errs.fullName = 'Pflichtfeld'
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billing.email)) errs.email = 'Ungültige E-Mail'
-      if (!billing.street.trim()) errs.street = 'Pflichtfeld'
-      if (!postalValid(billing.postal)) errs.postal = 'Ungültige PLZ'
-      if (!billing.city.trim()) errs.city = 'Pflichtfeld'
+      if (!billing.fullName.trim()) errs.fullName = t('validation.required')
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billing.email)) errs.email = t('validation.emailInvalid')
+      if (!billing.street.trim()) errs.street = t('validation.required')
+      if (!postalValid(billing.postal)) errs.postal = t('validation.postalInvalid')
+      if (!billing.city.trim()) errs.city = t('validation.required')
       setBillingErr(errs)
       if (Object.keys(errs).length) return
       setStep('payment')
@@ -135,14 +137,14 @@ export default function CheckoutPage() {
       if (method === 'card') {
         const brand = detectCardBrand(card.number)
         const errs: Record<string, string> = {}
-        if (!luhnValid(card.number)) errs.number = 'Ungültige Kartennummer'
-        if (!expiryValid(card.expiry)) errs.expiry = 'Ungültiges Ablaufdatum'
-        if (!cvcValid(card.cvc, brand)) errs.cvc = `${brand.cvcLength}-stelliger Code`
-        if (!card.name.trim()) errs.name = 'Karteninhaber erforderlich'
+        if (!luhnValid(card.number)) errs.number = t('validation.cardNumberInvalid')
+        if (!expiryValid(card.expiry)) errs.expiry = t('validation.cardExpiryInvalid')
+        if (!cvcValid(card.cvc, brand)) errs.cvc = t('validation.cardCvcDigits', { n: brand.cvcLength })
+        if (!card.name.trim()) errs.name = t('validation.cardholderRequired')
         setCardErr(errs)
         if (Object.keys(errs).length) return
       } else if (method === 'sepa') {
-        if (!ibanValid(iban)) { setIbanErr('Ungültige IBAN'); return }
+        if (!ibanValid(iban)) { setIbanErr(t('validation.ibanInvalid')); return }
         setIbanErr(null)
       }
       setStep('review')
@@ -195,10 +197,10 @@ export default function CheckoutPage() {
       void refreshSubscription()
 
       setStep('success')
-      toast.success('Zahlung erfolgreich', `Willkommen bei TankPilot ${plan.name}!`)
+      toast.success(t('toast.paymentSuccess'), t('toast.welcomePlan', { plan: plan.name }))
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Zahlung fehlgeschlagen'
-      toast.error('Zahlung fehlgeschlagen', msg)
+      const msg = err instanceof ApiError ? err.message : t('toast.paymentFailed')
+      toast.error(t('toast.paymentFailed'), msg)
     } finally {
       setProcessing(false)
     }
@@ -208,10 +210,10 @@ export default function CheckoutPage() {
     const r = applyPromo(billedAmount, promoInput)
     if (r.valid) {
       setPromo({ code: promoInput.trim().toUpperCase(), discount: r.discount })
-      toast.success('Gutschein eingelöst', `${r.discount.toFixed(2)} € Rabatt`)
+      toast.success(t('toast.promoApplied'), t('toast.promoDiscount', { amount: r.discount.toFixed(2) }))
       setPromoInput('')
     } else {
-      toast.error('Ungültiger Code')
+      toast.error(t('toast.promoInvalid'))
     }
   }
 
@@ -262,9 +264,9 @@ export default function CheckoutPage() {
                     upgrade(planId, cycle)
                     void refreshSubscription()
                     setStep('success')
-                    toast.success('Zahlung erfolgreich', info.payerEmail ? `Bezahlt als ${info.payerEmail}` : `Willkommen bei TankPilot ${plan.name}!`)
+                    toast.success(t('toast.paymentSuccess'), info.payerEmail ? t('toast.paidAs', { email: info.payerEmail }) : t('toast.welcomePlan', { plan: plan.name }))
                   }}
-                  onPaypalError={(msg) => toast.error('PayPal-Fehler', msg)}
+                  onPaypalError={(msg) => toast.error(t('toast.paypalError'), msg)}
                 />
               )}
               {step === 'review' && (

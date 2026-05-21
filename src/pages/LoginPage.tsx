@@ -38,25 +38,25 @@ export default function LoginPage() {
   useEffect(() => {
     const err = searchParams.get('error')
     if (err) {
-      const messages: Record<string, string> = {
-        invalid_state:    'Sicherheits-Token ungültig oder abgelaufen. Bitte erneut versuchen.',
-        oauth_failed:     'Anmeldung über Google fehlgeschlagen. Bitte erneut versuchen.',
-        access_denied:    'Du hast die Anmeldung über Google abgebrochen.',
-        missing_params:   'Antwort von Google war unvollständig.',
-      }
-      toast.error('Google-Anmeldung fehlgeschlagen', messages[err] ?? err)
+      const key = `toast.googleErr.${err}` as
+        | 'toast.googleErr.invalid_state'
+        | 'toast.googleErr.oauth_failed'
+        | 'toast.googleErr.access_denied'
+        | 'toast.googleErr.missing_params'
+      const known = ['invalid_state','oauth_failed','access_denied','missing_params'].includes(err)
+      toast.error(t('toast.googleFailed'), known ? t(key) : err)
     }
     if (searchParams.get('reset') === 'success') {
-      toast.success('Passwort aktualisiert', 'Bitte melde dich mit deinem neuen Passwort an.')
+      toast.success(t('toast.pwResetSuccess'), t('toast.pwResetSuccessBody'))
     }
-  }, [searchParams, toast])
+  }, [searchParams, toast, t])
 
   const validate = () => {
     const e: typeof errors = {}
-    if (!email) e.email = 'E-Mail ist erforderlich.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Ungültige E-Mail-Adresse.'
-    if (!password) e.password = 'Passwort ist erforderlich.'
-    else if (password.length < 6) e.password = 'Mindestens 6 Zeichen.'
+    if (!email) e.email = t('validation.emailRequired')
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t('validation.emailInvalid')
+    if (!password) e.password = t('validation.passwordRequired')
+    else if (password.length < 6) e.password = t('validation.passwordMin6')
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -70,7 +70,7 @@ export default function LoginPage() {
 
     if (!result.ok) {
       setErrors({ general: result.error })
-      toast.error('Anmeldung fehlgeschlagen', result.error)
+      toast.error(t('toast.loginFailed'), result.error)
       return
     }
 
@@ -88,7 +88,7 @@ export default function LoginPage() {
     if (!mfaToken) return
     setMfaError(null)
     if (mfaCode.length < 6) {
-      setMfaError('Bitte 6-stelligen Code oder Backup-Code eingeben')
+      setMfaError(t('toast.mfaCodeRequired'))
       return
     }
     setMfaLoading(true)
@@ -96,11 +96,11 @@ export default function LoginPage() {
     setMfaLoading(false)
     if (!r.ok) {
       setMfaError(r.error)
-      toast.error('MFA fehlgeschlagen', r.error)
+      toast.error(t('toast.mfaFailed'), r.error)
       return
     }
     if (r.usedBackupCode) {
-      toast.warning('Backup-Code verwendet', 'Bitte erstelle bei Gelegenheit neue Codes in den Einstellungen.')
+      toast.warning(t('toast.backupCodeUsed'), t('toast.backupCodeBody'))
     } else {
       toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
     }
