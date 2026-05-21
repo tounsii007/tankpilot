@@ -1,13 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useEffect } from 'react'
 import { motion, useInView, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { useEffect } from 'react'
-
-const STATS = [
-  { value: 180000, label: 'Tankstellen erfasst', suffix: '+', color: 'oklch(0.82_0.16_200)' },
-  { value: 12, label: 'Durchschnittliche Ersparnis', suffix: '%', color: 'oklch(0.74_0.18_155)' },
-  { value: 250000, label: 'Aktive Nutzer', suffix: '+', color: 'oklch(0.65_0.24_252)' },
-  { value: 98, label: 'Zufriedenheitsrate', suffix: '%', color: 'oklch(0.68_0.27_340)' },
-]
+import { useT } from '../../i18n/LocaleContext'
 
 function AnimatedNumber({ target, color }: { target: number; color: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -30,6 +23,14 @@ function AnimatedNumber({ target, color }: { target: number; color: string }) {
 export default function StatsSection() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
+  const t = useT()
+
+  const STATS = [
+    { value: 180000, label: t('stats.stations'),     suffix: '+', color: 'oklch(0.82_0.16_200)' },
+    { value: 12,     label: t('stats.avgSavings'),   suffix: '%', color: 'oklch(0.74_0.18_155)' },
+    { value: 250000, label: t('stats.activeUsers'),  suffix: '+', color: 'oklch(0.65_0.24_252)' },
+    { value: 98,     label: t('stats.satisfaction'), suffix: '%', color: 'oklch(0.68_0.27_340)' },
+  ]
 
   return (
     <section ref={ref} className="relative py-24">
@@ -42,9 +43,9 @@ export default function StatsSection() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="mb-14 text-center"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.82_0.16_200)] mb-3">In Zahlen</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[oklch(0.82_0.16_200)] mb-3">{t('stats.eyebrow')}</p>
           <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] md:text-4xl">
-            Zahlen, die für sich sprechen
+            {t('stats.title')}
           </h2>
         </motion.div>
 

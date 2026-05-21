@@ -1,16 +1,18 @@
 import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Home, Map, BarChart3, Settings, PlusCircle } from 'lucide-react'
+import { Home, Map, BarChart3, Settings } from 'lucide-react'
+import { useT } from '../../i18n/LocaleContext'
 
 const TABS = [
-  { href: '/',          icon: Home,      label: 'Start' },
-  { href: '/stations',  icon: Map,       label: 'Karte' },
-  { href: '/dashboard', icon: BarChart3, label: 'Dash' },
-  { href: '/settings',  icon: Settings,  label: 'Profil' },
+  { href: '/',          icon: Home,      key: 'nav.home'     as const },
+  { href: '/stations',  icon: Map,       key: 'nav.map'      as const },
+  { href: '/dashboard', icon: BarChart3, key: 'nav.dashboard' as const },
+  { href: '/settings',  icon: Settings,  key: 'nav.profile'  as const },
 ]
 
 export default function MobileBottomNav() {
   const { pathname } = useLocation()
+  const t = useT()
 
   // Hide on auth pages
   if (['/login', '/signup'].includes(pathname)) return null
@@ -20,10 +22,8 @@ export default function MobileBottomNav() {
       className="fixed bottom-0 inset-x-0 z-40 flex md:hidden items-center justify-around glass-strong border-t border-[var(--border-default)] px-2 pb-[env(safe-area-inset-bottom,0px)]"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 4px)' }}
     >
-      {TABS.map(({ href, icon: Icon, label }, i) => {
+      {TABS.map(({ href, icon: Icon, key }) => {
         const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
-        // Center FAB
-        const isMid = i === 2
 
         return (
           <Link
@@ -41,7 +41,7 @@ export default function MobileBottomNav() {
               />
             )}
             <Icon className={`h-5 w-5 transition-transform duration-200 ${isActive ? 'scale-110' : ''}`} />
-            <span className="text-[9px] font-medium tracking-wide">{label}</span>
+            <span className="text-[9px] font-medium tracking-wide">{t(key)}</span>
           </Link>
         )
       })}

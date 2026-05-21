@@ -10,9 +10,9 @@ import {
   Zap, Target,
 } from 'lucide-react'
 import {
-  Card, CardHeader, CardTitle, CardContent, Badge, Button,
-  Tabs, TabList, TabTrigger, TabContent, Skeleton, useToast,
+  Card, CardHeader, CardTitle, CardContent, Badge, Button, useToast,
 } from '../components/ui'
+import { useT } from '../i18n/LocaleContext'
 
 /* ─── Mock data ──────────────────────────────────────────────────────────── */
 const MONTHLY_COST = [
@@ -120,6 +120,7 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
 export default function DashboardPage() {
   const [activeVehicle, setActiveVehicle] = useState('v1')
   const toast = useToast()
+  const t = useT()
 
   return (
     <main className="min-h-screen pt-20">
@@ -127,14 +128,14 @@ export default function DashboardPage() {
         {/* Header row */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Dashboard</h1>
-            <p className="mt-0.5 text-sm text-[var(--text-tertiary)]">Deine Tankkosten auf einen Blick · Mai 2026</p>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('dashboard.title')}</h1>
+            <p className="mt-0.5 text-sm text-[var(--text-tertiary)]">{t('dashboard.subtitle')} · Mai 2026</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info('3 neue Preisalarme ausgelöst.')} />
-            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success('Export gestartet', 'CSV wird vorbereitet…')} />
-            <Button variant="secondary" size="sm" icon={<RefreshCw />} onClick={() => toast.info('Preise aktualisiert', 'Alle Daten sind auf dem neuesten Stand.')}>
-              Aktualisieren
+            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info('3 Alerts')} />
+            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success('Export')} />
+            <Button variant="secondary" size="sm" icon={<RefreshCw />} onClick={() => toast.info(t('dashboard.refresh'))}>
+              {t('dashboard.refresh')}
             </Button>
           </div>
         </div>
@@ -166,10 +167,10 @@ export default function DashboardPage() {
 
         {/* KPI row */}
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <KPICard icon={Euro}       label="Kosten Mai"         value="127 €"     sub="vs. 133 € April"        color="oklch(0.65_0.24_252)" trend="down" trendValue="−4.5%" />
-          <KPICard icon={Fuel}       label="Getankt"           value="71 L"      sub="2 Tankvorgänge"          color="oklch(0.82_0.16_200)" trend="down" trendValue="−4 L" />
-          <KPICard icon={TrendingDown} label="Ø Preis"         value="1.789 €"   sub="E10 diese Woche"        color="oklch(0.74_0.18_155)" trend="down" trendValue="−1.2%" />
-          <KPICard icon={Leaf}       label="CO₂ gespart"       value="3.4 kg"    sub="vs. Vormonat"            color="oklch(0.74_0.18_155)" trend="down" trendValue="−8%" />
+          <KPICard icon={Euro}       label={t('dashboard.monthlyCost')} value="127 €"   sub="vs. 133 € · April"      color="oklch(0.65_0.24_252)" trend="down" trendValue="−4.5%" />
+          <KPICard icon={Fuel}       label={t('dashboard.refueled')}    value="71 L"    sub={t('dashboard.refuels', { n: 2 })} color="oklch(0.82_0.16_200)" trend="down" trendValue="−4 L" />
+          <KPICard icon={TrendingDown} label={t('dashboard.avgPrice')} value="1.789 €" sub="E10"                  color="oklch(0.74_0.18_155)" trend="down" trendValue="−1.2%" />
+          <KPICard icon={Leaf}       label={t('dashboard.co2Saved')}    value="3.4 kg" sub="vs. April"            color="oklch(0.74_0.18_155)" trend="down" trendValue="−8%" />
         </div>
 
         {/* Main charts */}
@@ -177,8 +178,8 @@ export default function DashboardPage() {
           {/* Cost area chart — 2/3 */}
           <Card className="lg:col-span-2" padding="md">
             <CardHeader>
-              <CardTitle>Monatliche Tankkosten</CardTitle>
-              <Badge variant="success" dot>Aktuell</Badge>
+              <CardTitle>{t('dashboard.chartCosts')}</CardTitle>
+              <Badge variant="success" dot>Live</Badge>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
@@ -207,7 +208,7 @@ export default function DashboardPage() {
           {/* Fuel split pie — 1/3 */}
           <Card padding="md">
             <CardHeader>
-              <CardTitle>Kraftstofftypen</CardTitle>
+              <CardTitle>{t('dashboard.chartFuelSplit')}</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={160}>
@@ -240,8 +241,8 @@ export default function DashboardPage() {
           {/* 30-day price line */}
           <Card padding="md">
             <CardHeader>
-              <CardTitle>E10 Preisverlauf (30 Tage)</CardTitle>
-              <span className="text-xs text-[var(--text-tertiary)]">München, Ø Region</span>
+              <CardTitle>{t('dashboard.chartPriceHistory')}</CardTitle>
+              <span className="text-xs text-[var(--text-tertiary)]">München</span>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={180}>
@@ -260,7 +261,7 @@ export default function DashboardPage() {
           {/* Weekly fills bar */}
           <Card padding="md">
             <CardHeader>
-              <CardTitle>Wöchentliche Tankvorgänge</CardTitle>
+              <CardTitle>{t('dashboard.chartWeekly')}</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={180}>
@@ -282,8 +283,8 @@ export default function DashboardPage() {
           <div className="lg:col-span-2">
             <Card padding="none">
               <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-                <CardTitle>Letzte Tankvorgänge</CardTitle>
-                <Button variant="ghost" size="xs" iconRight={<ChevronRight />}>Alle ansehen</Button>
+                <CardTitle>{t('dashboard.recent')}</CardTitle>
+                <Button variant="ghost" size="xs" iconRight={<ChevronRight />}>{t('dashboard.viewAll')}</Button>
               </div>
               <div className="divide-y divide-[var(--border-subtle)]">
                 {RECENT.map((r, i) => (
@@ -314,7 +315,7 @@ export default function DashboardPage() {
           {/* Quick actions — 1/3 */}
           <div className="flex flex-col gap-3">
             <Card padding="md">
-              <CardTitle>Schnellaktionen</CardTitle>
+              <CardTitle>{t('dashboard.quickActions')}</CardTitle>
               <CardContent>
                 <div className="flex flex-col gap-2">
                   {[
@@ -343,10 +344,10 @@ export default function DashboardPage() {
             <Card padding="md" className="bg-gradient-to-br from-[oklch(0.55_0.24_252/0.15)] to-[oklch(0.65_0.24_295/0.1)]">
               <div className="flex items-center gap-2 mb-2">
                 <Star className="h-4 w-4 fill-[oklch(0.82_0.17_80)] text-[oklch(0.82_0.17_80)]" />
-                <CardTitle>Spar-Streak</CardTitle>
+                <CardTitle>{t('dashboard.streak')}</CardTitle>
               </div>
-              <p className="text-3xl font-extrabold gradient-text">7 Wochen</p>
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">In Folge günstiger als der Ø getankt.</p>
+              <p className="text-3xl font-extrabold gradient-text">{t('dashboard.streakWeeks', { n: 7 })}</p>
+              <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('dashboard.streakDesc')}</p>
               <div className="mt-3 flex gap-1">
                 {Array.from({ length: 10 }, (_, i) => (
                   <div key={i} className={`h-1.5 flex-1 rounded-full ${i < 7 ? 'bg-[oklch(0.65_0.24_252)]' : 'bg-[var(--bg-elev-3)]'}`} />

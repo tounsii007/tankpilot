@@ -3,17 +3,19 @@ import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Fuel, Menu, X, Map, BarChart3, LogIn, Settings } from 'lucide-react'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { useT } from '../../i18n/LocaleContext'
 
 const NAV_LINKS = [
-  { href: '/stations',  label: 'Tankstellen', icon: Map },
-  { href: '/dashboard', label: 'Dashboard',   icon: BarChart3 },
-  { href: '/settings',  label: 'Einstellungen', icon: Settings },
+  { href: '/stations',  key: 'nav.stations'  as const, icon: Map },
+  { href: '/dashboard', key: 'nav.dashboard' as const, icon: BarChart3 },
+  { href: '/settings',  key: 'nav.settings'  as const, icon: Settings },
 ]
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
+  const t = useT()
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20)
@@ -48,7 +50,7 @@ export default function Navbar() {
 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-1">
-            {NAV_LINKS.map(({ href, label, icon: Icon }) => (
+            {NAV_LINKS.map(({ href, key, icon: Icon }) => (
               <Link
                 key={href}
                 to={href}
@@ -59,7 +61,7 @@ export default function Navbar() {
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {label}
+                {t(key)}
               </Link>
             ))}
           </div>
@@ -72,13 +74,13 @@ export default function Navbar() {
               className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition-all hover:text-[var(--text-primary)]"
             >
               <LogIn className="h-3.5 w-3.5" />
-              Anmelden
+              {t('nav.login')}
             </Link>
             <Link
               to="/signup"
               className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[oklch(0.55_0.24_252)] to-[oklch(0.65_0.24_295)] px-4 py-2 text-sm font-semibold text-white shadow-[0_0_20px_oklch(0.65_0.24_252/0.35)] transition-all duration-300 hover:shadow-[0_0_28px_oklch(0.65_0.24_252/0.5)] hover:scale-[1.03] active:scale-[0.98]"
             >
-              <span className="relative z-10">Kostenlos starten</span>
+              <span className="relative z-10">{t('nav.signup')}</span>
               <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full hover:translate-x-full transition-transform duration-700" />
             </Link>
           </div>
@@ -108,22 +110,22 @@ export default function Navbar() {
             className="fixed inset-x-0 top-[57px] z-40 glass-strong border-b border-[var(--border-default)] px-5 pb-5 pt-3 md:hidden"
           >
             <div className="flex flex-col gap-1">
-              {NAV_LINKS.map(({ href, label, icon: Icon }) => (
+              {NAV_LINKS.map(({ href, key, icon: Icon }) => (
                 <Link
                   key={href}
                   to={href}
                   className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   <Icon className="h-4 w-4" />
-                  {label}
+                  {t(key)}
                 </Link>
               ))}
               <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-3">
                 <Link to="/login" className="rounded-xl border border-[var(--border-default)] px-4 py-2.5 text-center text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
-                  Anmelden
+                  {t('nav.login')}
                 </Link>
                 <Link to="/signup" className="rounded-xl bg-gradient-to-r from-[oklch(0.55_0.24_252)] to-[oklch(0.65_0.24_295)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-[0_0_16px_oklch(0.65_0.24_252/0.3)]">
-                  Kostenlos starten
+                  {t('nav.signup')}
                 </Link>
               </div>
             </div>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, Fuel, ArrowRight, Github } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
+import { useT } from '../i18n/LocaleContext'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -12,6 +13,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const navigate = useNavigate()
   const toast = useToast()
+  const t = useT()
 
   const validate = () => {
     const e: typeof errors = {}
@@ -29,7 +31,7 @@ export default function LoginPage() {
     setLoading(true)
     await new Promise(r => setTimeout(r, 1400))
     setLoading(false)
-    toast.success('Willkommen zurück!', 'Du wirst weitergeleitet…')
+    toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
     setTimeout(() => navigate('/dashboard'), 800)
   }
 
@@ -52,11 +54,11 @@ export default function LoginPage() {
           <Link to="/" className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[oklch(0.82_0.16_200)] via-[oklch(0.65_0.24_252)] to-[oklch(0.68_0.27_340)] shadow-[0_0_28px_oklch(0.65_0.24_252/0.5)] transition-transform hover:scale-105">
             <Fuel className="h-6 w-6 text-white" />
           </Link>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Willkommen zurück</h1>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('auth.welcomeBack')}</h1>
           <p className="mt-1.5 text-sm text-[var(--text-tertiary)]">
-            Noch kein Konto?{' '}
+            {t('auth.noAccount')}{' '}
             <Link to="/signup" className="font-medium text-[oklch(0.82_0.16_200)] hover:underline">
-              Kostenlos registrieren
+              {t('auth.signupFree')}
             </Link>
           </p>
         </motion.div>
@@ -70,20 +72,20 @@ export default function LoginPage() {
         >
           {/* Social auth */}
           <Button variant="secondary" fullWidth icon={<Github className="h-4 w-4" />} className="mb-4">
-            Mit GitHub anmelden
+            {t('auth.gitHubLogin')}
           </Button>
 
           <div className="relative mb-4 flex items-center gap-3">
             <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-            <span className="text-xs text-[var(--text-disabled)]">oder per E-Mail</span>
+            <span className="text-xs text-[var(--text-disabled)]">{t('auth.orEmail')}</span>
             <div className="h-px flex-1 bg-[var(--border-subtle)]" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <Input
-              label="E-Mail"
+              label={t('auth.email')}
               type="email"
-              placeholder="deine@email.de"
+              placeholder={t('auth.emailPh')}
               leftIcon={<Mail />}
               value={email}
               onChange={e => { setEmail(e.target.value); setErrors(p => ({ ...p, email: undefined })) }}
@@ -91,7 +93,7 @@ export default function LoginPage() {
               autoComplete="email"
             />
             <Input
-              label="Passwort"
+              label={t('auth.password')}
               type={showPw ? 'text' : 'password'}
               placeholder="••••••••"
               leftIcon={<Lock />}
@@ -109,10 +111,10 @@ export default function LoginPage() {
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="h-3.5 w-3.5 rounded accent-[oklch(0.65_0.24_252)]" />
-                <span className="text-xs text-[var(--text-tertiary)]">Angemeldet bleiben</span>
+                <span className="text-xs text-[var(--text-tertiary)]">{t('auth.rememberMe')}</span>
               </label>
               <Link to="#" className="text-xs text-[oklch(0.82_0.16_200)] hover:underline">
-                Passwort vergessen?
+                {t('auth.forgotPw')}
               </Link>
             </div>
 
@@ -125,7 +127,7 @@ export default function LoginPage() {
               iconRight={!loading ? <ArrowRight /> : undefined}
               className="mt-1"
             >
-              Anmelden
+              {t('auth.signIn')}
             </Button>
           </form>
         </motion.div>
@@ -136,9 +138,10 @@ export default function LoginPage() {
           transition={{ delay: 0.4 }}
           className="mt-5 text-center text-xs text-[var(--text-disabled)]"
         >
-          Mit der Anmeldung akzeptierst du unsere{' '}
-          <Link to="#" className="underline hover:text-[var(--text-tertiary)]">AGB</Link> und{' '}
-          <Link to="#" className="underline hover:text-[var(--text-tertiary)]">Datenschutzerklärung</Link>.
+          {t('auth.acceptTerms', { terms: '', privacy: '' }).split('{')[0]}
+          <Link to="#" className="underline hover:text-[var(--text-tertiary)]">{t('auth.terms')}</Link>
+          {' · '}
+          <Link to="#" className="underline hover:text-[var(--text-tertiary)]">{t('auth.privacy')}</Link>
         </motion.p>
       </div>
     </main>

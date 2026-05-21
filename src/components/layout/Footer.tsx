@@ -1,28 +1,37 @@
 import { Link } from 'react-router-dom'
 import { Fuel, Github, Twitter, Heart } from 'lucide-react'
-
-const LINKS = {
-  Produkt: [
-    { label: 'Tankstellen finden', href: '/stations' },
-    { label: 'Preisvergleich', href: '/stations' },
-    { label: 'Dashboard', href: '/dashboard' },
-    { label: 'Mobile App', href: '#' },
-  ],
-  Unternehmen: [
-    { label: 'Über uns', href: '#' },
-    { label: 'Blog', href: '#' },
-    { label: 'Presse', href: '#' },
-    { label: 'Jobs', href: '#' },
-  ],
-  Rechtliches: [
-    { label: 'Datenschutz', href: '#' },
-    { label: 'Impressum', href: '#' },
-    { label: 'AGB', href: '#' },
-    { label: 'Cookies', href: '#' },
-  ],
-}
+import { useT } from '../../i18n/LocaleContext'
 
 export default function Footer() {
+  const t = useT()
+
+  const LINKS: Record<string, { labelKey: 'footer.product' | 'footer.company' | 'footer.legal'; items: { label: string; href: string }[] }> = {
+    product: {
+      labelKey: 'footer.product',
+      items: [
+        { label: t('nav.stations'),     href: '/stations' },
+        { label: t('stations.sortPrice') + ' · ' + t('stations.title'), href: '/stations' },
+        { label: t('nav.dashboard'),    href: '/dashboard' },
+      ],
+    },
+    company: {
+      labelKey: 'footer.company',
+      items: [
+        { label: 'Über uns / About', href: '#' },
+        { label: 'Blog',             href: '#' },
+        { label: 'Jobs',             href: '#' },
+      ],
+    },
+    legal: {
+      labelKey: 'footer.legal',
+      items: [
+        { label: t('auth.privacy'), href: '#' },
+        { label: t('auth.terms'),   href: '#' },
+        { label: 'Cookies',         href: '#' },
+      ],
+    },
+  }
+
   return (
     <footer className="relative mt-24 border-t border-[var(--border-subtle)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.65_0.24_252/0.5)] to-transparent" />
@@ -39,11 +48,11 @@ export default function Footer() {
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--text-tertiary)]">
-              Intelligente Tankstellen-App für Fahrer, die mehr aus ihrem Budget herausholen wollen.
+              {t('footer.tagline')}
             </p>
             <div className="mt-5 flex items-center gap-3">
               {[
-                { icon: Github, href: 'https://github.com/tounsii007/tankpilot', label: 'GitHub' },
+                { icon: Github,  href: 'https://github.com/tounsii007/tankpilot', label: 'GitHub' },
                 { icon: Twitter, href: '#', label: 'Twitter' },
               ].map(({ icon: Icon, href, label }) => (
                 <a
@@ -61,13 +70,13 @@ export default function Footer() {
           </div>
 
           {/* Link columns */}
-          {Object.entries(LINKS).map(([section, items]) => (
-            <div key={section}>
+          {Object.entries(LINKS).map(([key, section]) => (
+            <div key={key}>
               <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                {section}
+                {t(section.labelKey)}
               </h3>
               <ul className="flex flex-col gap-2">
-                {items.map(({ label, href }) => (
+                {section.items.map(({ label, href }) => (
                   <li key={label}>
                     <Link
                       to={href}
@@ -84,10 +93,10 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-8 sm:flex-row">
           <p className="text-xs text-[var(--text-disabled)]">
-            © {new Date().getFullYear()} TankPilot. Alle Rechte vorbehalten.
+            © {new Date().getFullYear()} TankPilot. {t('footer.allRights')}
           </p>
           <p className="flex items-center gap-1.5 text-xs text-[var(--text-disabled)]">
-            Gebaut mit <Heart className="h-3 w-3 text-[oklch(0.68_0.27_340)]" /> für smarte Fahrer
+            {t('footer.builtWith')} <Heart className="h-3 w-3 text-[oklch(0.68_0.27_340)]" /> {t('footer.forDrivers')}
           </p>
         </div>
       </div>
