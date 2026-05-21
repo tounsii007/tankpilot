@@ -5,6 +5,8 @@ import { Mail, Lock, Eye, EyeOff, Fuel, User, ArrowRight, CheckCircle2 } from 'l
 import { Button, Input, useToast } from '../components/ui'
 import { useT } from '../i18n/LocaleContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useAuthProviders } from '../hooks/useAuthProviders'
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton'
 
 function PasswordStrength({ pw }: { pw: string }) {
   const t = useT()
@@ -36,6 +38,7 @@ export default function SignupPage() {
   const toast = useToast()
   const t = useT()
   const { register } = useAuth()
+  const providers = useAuthProviders()
   const PERKS = [
     t('auth.perks.free'),
     t('auth.perks.coverage'),
@@ -137,6 +140,22 @@ export default function SignupPage() {
         >
           <div className="gradient-border rounded-3xl p-6 shadow-[var(--shadow-card)]">
             <h1 className="mb-5 text-xl font-bold text-[var(--text-primary)]">{t('auth.createAccount')}</h1>
+
+            {providers?.google.enabled && (
+              <>
+                <GoogleSignInButton
+                  redirectTo="/dashboard"
+                  label="Mit Google registrieren"
+                  mock={providers.google.mock}
+                  className="mb-3"
+                />
+                <div className="relative mb-4 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                  <span className="text-xs text-[var(--text-disabled)]">{t('auth.orEmail')}</span>
+                  <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                </div>
+              </>
+            )}
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
               <Input
