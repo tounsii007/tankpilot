@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
   User, Bell, Shield, Palette, Car, Globe, CreditCard, LogOut,
-  Camera, ChevronRight, Check, Sun, Moon, Monitor,
+  ChevronRight, Check, Sun, Moon, Monitor, Phone, MapPin,
+  Mail, ShieldCheck, AlertCircle, Plus, Pencil, Trash2, Gauge,
+  TrendingDown, Fuel as FuelIcon,
 } from 'lucide-react'
 import {
   Card, CardTitle, CardContent, Button, Input, Select, Toggle, Badge, useToast,
@@ -10,56 +12,154 @@ import {
 } from '../components/ui'
 import { useTheme } from '../contexts/ThemeContext'
 import { useLocale, useT, type Locale } from '../i18n/LocaleContext'
+import { AvatarUpload } from '../components/settings/AvatarUpload'
+import { VehicleEditModal, type Vehicle } from '../components/settings/VehicleEditModal'
 
 const FUEL_TYPES = ['E10', 'E5', 'Super Plus', 'Diesel', 'Autogas', 'Strom']
 
-/* ─── Profile tab ─────────────────────────────────────────────────────────── */
+/* ─── Profile tab — rich form with dirty-tracking, validation, verification ── */
+const PROFILE_DEFAULTS = {
+  name:    'Max Mustermann',
+  email:   'max@example.de',
+  phone:   '+49 89 123 45678',
+  bio:     'Pendler aus München. TankPilot spart mir monatlich 15–20 €.',
+  postal:  '80331 München',
+  fuel:    'E10',
+  avatar:  null as string | null,
+  emailVerified: true,
+  phoneVerified: false,
+}
+
 function ProfileTab() {
   const t = useT()
-  const [name, setName] = useState('Max Mustermann')
-  const [email, setEmail] = useState('max@example.de')
-  const [bio, setBio] = useState('Pendler aus München. TankPilot spart mir monatlich 15–20 €.')
   const toast = useToast()
+  const [form, setForm] = useState(PROFILE_DEFAULTS)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
+
+  useEffect(() => { setDirty(JSON.stringify(form) !== JSON.stringify(PROFILE_DEFAULTS)) }, [form])
+
+  const update = <K extends keyof typeof form>(k: K, v: typeof form[K]) => {
+    setForm(f => ({ ...f, [k]: v }))
+    if (errors[k as string]) setErrors(e => { const { [k as string]: _, ...rest } = e; void _; return rest })
+  }
+
+  const validate = () => {
+    const e: Record<string, string> = {}
+    if (!form.name.trim()) e.name = 'Pflichtfeld'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Ungültige E-Mail'
+    if (form.phone && !/^[+\d\s()-]{6,}$/.test(form.phone)) e.phone = 'Ungültige Telefonnummer'
+    if (form.bio.length > 160) e.bio = `Zu lang (${form.bio.length}/160)`
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
+  const save = async () => {
+    if (!validate()) {
+      toast.error('Bitte korrigiere die markierten Felder.')
+      return
+    }
+    setSaving(true)
+    await new Promise(r => setTimeout(r, 600))
+    setSaving(false)
+    setDirty(false)
+    toast.success(t('settings.toastSaved'), t('settings.toastSavedDesc'))
+  }
+
+  const reset = () => { setForm(PROFILE_DEFAULTS); setErrors({}) }
+
+  const completion = [
+    form.name, form.email, form.phone, form.bio, form.postal, form.avatar,
+  ].filter(Boolean).length
+  const completionPct = Math.round((completion / 6) * 100)
+
   return (
     <div className="flex flex-col gap-5">
-      {/* Avatar */}
+      {/* Identity card */}
       <Card padding="md">
-        <div className="flex items-center gap-5">
-          <div className="relative">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[oklch(0.82_0.16_200)] via-[oklch(0.65_0.24_252)] to-[oklch(0.68_0.27_340)] text-2xl font-bold text-white shadow-[0_0_20px_oklch(0.65_0.24_252/0.3)]">
-              M
-            </div>
-            <button className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-elev-3)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
-              <Camera className="h-3 w-3" />
-            </button>
-          </div>
-          <div>
-            <p className="font-semibold text-[var(--text-primary)]">Max Mustermann</p>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <AvatarUpload
+            name={form.name}
+            src={form.avatar}
+            onChange={(url) => update('avatar', url)}
+          />
+          <div className="flex-1">
+            <p className="text-lg font-bold text-[var(--text-primary)]">{form.name}</p>
             <p className="text-xs text-[var(--text-tertiary)]">{t('settings.memberSince')}</p>
-            <Badge variant="success" dot className="mt-1">{t('settings.verified')}</Badge>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {form.emailVerified
+                ? <Badge variant="success" dot><ShieldCheck className="h-2.5 w-2.5 mr-0.5" />E-Mail verifiziert</Badge>
+                : <Badge variant="warning" dot>E-Mail unbestätigt</Badge>}
+              {form.phoneVerified
+                ? <Badge variant="success" dot>Telefon verifiziert</Badge>
+                : <Badge variant="warning" dot><AlertCircle className="h-2.5 w-2.5 mr-0.5" />Telefon unbestätigt</Badge>}
+            </div>
+          </div>
+
+          <div className="w-full sm:w-44">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">Profil vollständig</span>
+              <span className="text-xs font-bold tabular-nums text-[oklch(0.82_0.16_200)]">{completionPct}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elev-3)]">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${completionPct}%` }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full rounded-full bg-gradient-to-r from-[oklch(0.82_0.16_200)] via-[oklch(0.65_0.24_252)] to-[oklch(0.68_0.27_340)]"
+              />
+            </div>
           </div>
         </div>
       </Card>
 
+      {/* Personal data */}
       <Card padding="md">
         <CardTitle>{t('settings.personalData')}</CardTitle>
         <CardContent>
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input label={t('auth.fullName')} value={name} onChange={e => setName(e.target.value)} />
-              <Input label={t('auth.email')} type="email" value={email} onChange={e => setEmail(e.target.value)} />
+              <Input label={t('auth.fullName')} leftIcon={<User />} value={form.name} onChange={e => update('name', e.target.value)} error={errors.name} />
+              <Input label={t('auth.email')} type="email" leftIcon={<Mail />} value={form.email} onChange={e => update('email', e.target.value)} error={errors.email}
+                rightIcon={form.emailVerified ? <ShieldCheck className="text-[oklch(0.74_0.18_155)]" /> : undefined}
+              />
             </div>
-            <Input label={t('settings.bioLabel')} value={bio} onChange={e => setBio(e.target.value)} hint={t('settings.bioHint')} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select label={t('settings.preferredFuel')}>
-                {FUEL_TYPES.map(f => <option key={f}>{f}</option>)}
-              </Select>
-              <Input label={t('settings.homePostal')} placeholder="80331 München" />
+              <Input label="Telefon (optional)" leftIcon={<Phone />} value={form.phone} onChange={e => update('phone', e.target.value)} error={errors.phone}
+                hint={!form.phoneVerified && form.phone ? 'Bestätigungs-SMS ausstehend' : undefined}
+              />
+              <Input label={t('settings.homePostal')} leftIcon={<MapPin />} value={form.postal} onChange={e => update('postal', e.target.value)} placeholder="80331 München" />
             </div>
-            <div className="flex justify-end">
-              <Button variant="primary" icon={<Check />} onClick={() => toast.success(t('settings.toastSaved'), t('settings.toastSavedDesc'))}>
-                {t('common.save')}
-              </Button>
+            <Input
+              label={t('settings.bioLabel')}
+              value={form.bio}
+              onChange={e => update('bio', e.target.value)}
+              error={errors.bio}
+              hint={!errors.bio ? `${form.bio.length}/160 Zeichen` : undefined}
+              maxLength={200}
+            />
+            <Select label={t('settings.preferredFuel')} value={form.fuel} onChange={e => update('fuel', e.target.value)}>
+              {FUEL_TYPES.map(f => <option key={f}>{f}</option>)}
+            </Select>
+
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
+              <div className="text-xs text-[var(--text-tertiary)]">
+                {dirty ? (
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.82_0.17_80)] animate-pulse" />
+                    Ungespeicherte Änderungen
+                  </span>
+                ) : (
+                  <span className="text-[var(--text-disabled)]">Alle Änderungen gespeichert</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" disabled={!dirty || saving} onClick={reset}>Zurücksetzen</Button>
+                <Button variant="primary" loading={saving} disabled={!dirty} icon={!saving ? <Check /> : undefined} onClick={save}>
+                  {t('common.save')}
+                </Button>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -68,39 +168,127 @@ function ProfileTab() {
   )
 }
 
-/* ─── Vehicles tab ────────────────────────────────────────────────────────── */
+/* ─── Vehicles tab — rich list with edit modal + consumption stats ────────── */
+const INITIAL_VEHICLES: Vehicle[] = [
+  { id: 'v1', icon: '🚗', name: 'Pendler-Auto',  brand: 'VW',  model: 'Golf 8',    year: 2022, plate: 'M-TP 2024', fuel: 'E10',    tankSize: 50, avgConsumption: 5.8, color: '#1f2937' },
+  { id: 'v2', icon: '🚙', name: 'Familien-BMW',  brand: 'BMW', model: '520d Touring', year: 2021, plate: 'M-BM 520',  fuel: 'Diesel', tankSize: 68, avgConsumption: 6.4, color: '#2563eb' },
+]
+
 function VehiclesTab() {
   const t = useT()
   const toast = useToast()
-  const vehicles = [
-    { id: 1, name: 'VW Golf 8', plate: 'M-TP 2024', fuel: 'E10',    year: '2022', icon: '🚗' },
-    { id: 2, name: 'BMW 520d',  plate: 'M-BM 520',  fuel: 'Diesel', year: '2021', icon: '🚙' },
-  ]
+  const [vehicles, setVehicles] = useState<Vehicle[]>(INITIAL_VEHICLES)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editing, setEditing] = useState<Vehicle | null>(null)
+
+  const open = (v: Vehicle | null) => { setEditing(v); setModalOpen(true) }
+  const close = () => { setModalOpen(false); setEditing(null) }
+
+  const save = (v: Vehicle) => {
+    setVehicles(list => {
+      const idx = list.findIndex(x => x.id === v.id)
+      if (idx === -1) return [...list, v]
+      const copy = [...list]
+      copy[idx] = v
+      return copy
+    })
+    close()
+    toast.success(editing ? 'Fahrzeug aktualisiert' : 'Fahrzeug hinzugefügt', v.name)
+  }
+
+  const del = (id: string) => {
+    const v = vehicles.find(x => x.id === id)
+    setVehicles(list => list.filter(x => x.id !== id))
+    close()
+    if (v) toast.warning('Fahrzeug entfernt', v.name)
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      {vehicles.map(v => (
-        <Card key={v.id} padding="md" hover>
-          <div className="flex items-center gap-4">
-            <span className="text-3xl">{v.icon}</span>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <p className="font-semibold text-[var(--text-primary)]">{v.name}</p>
-                <Badge variant="brand">{v.fuel}</Badge>
-              </div>
-              <p className="text-xs text-[var(--text-tertiary)]">{v.plate} · {v.year}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm">{t('common.edit')}</Button>
-              <Button variant="danger" size="sm" onClick={() => toast.warning(t('common.remove'), v.name)}>
-                {t('common.remove')}
-              </Button>
-            </div>
+      {vehicles.length === 0 ? (
+        <Card padding="lg">
+          <div className="text-center py-8">
+            <Car className="mx-auto h-12 w-12 text-[var(--text-disabled)] mb-3" />
+            <p className="text-sm font-medium text-[var(--text-secondary)]">Noch keine Fahrzeuge</p>
+            <p className="mt-1 text-xs text-[var(--text-disabled)]">Füge dein erstes Fahrzeug hinzu, um Tankkosten zu verfolgen.</p>
           </div>
         </Card>
-      ))}
-      <Button variant="secondary" fullWidth icon={<Car />} onClick={() => toast.info(t('settings.addVehicle'))}>
+      ) : (
+        vehicles.map(v => (
+          <motion.div
+            key={v.id}
+            layout
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Card padding="md">
+              <div className="flex items-start gap-4">
+                {/* Color stripe + icon */}
+                <div
+                  className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-3xl"
+                  style={{ background: `${v.color}1f`, border: `1px solid ${v.color}55` }}
+                >
+                  {v.icon}
+                  <span
+                    className="absolute -bottom-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full"
+                    style={{ background: v.color }}
+                  />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <p className="font-semibold text-[var(--text-primary)]">{v.name}</p>
+                    <Badge variant="brand">{v.fuel}</Badge>
+                  </div>
+                  <p className="text-xs text-[var(--text-tertiary)]">
+                    {v.brand} {v.model} · {v.year} · {v.plate}
+                  </p>
+
+                  {/* Stats row */}
+                  <div className="mt-2 grid grid-cols-3 gap-2 max-w-md">
+                    <Stat icon={<FuelIcon />}     label="Tank"      value={`${v.tankSize} L`} />
+                    <Stat icon={<Gauge />}        label="Verbrauch" value={`${v.avgConsumption} L`} sub="/ 100 km" />
+                    <Stat icon={<TrendingDown />} label="Reichweite" value={`${Math.round((v.tankSize / v.avgConsumption) * 100)} km`} />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 shrink-0">
+                  <Button variant="ghost" size="sm" icon={<Pencil />} onClick={() => open(v)}>{t('common.edit')}</Button>
+                  <Button variant="danger" size="sm" icon={<Trash2 />} onClick={() => del(v.id)}>{t('common.remove')}</Button>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        ))
+      )}
+
+      <Button variant="secondary" fullWidth icon={<Plus />} onClick={() => open(null)}>
         {t('settings.addVehicle')}
       </Button>
+
+      <VehicleEditModal
+        open={modalOpen}
+        onClose={close}
+        onSave={save}
+        onDelete={editing ? del : undefined}
+        vehicle={editing}
+      />
+    </div>
+  )
+}
+
+function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elev-2)] px-2.5 py-1.5">
+      <p className="text-[9px] font-semibold uppercase tracking-wide text-[var(--text-disabled)] flex items-center gap-1">
+        <span className="[&_svg]:h-2.5 [&_svg]:w-2.5">{icon}</span>
+        {label}
+      </p>
+      <p className="text-sm font-bold tabular-nums text-[var(--text-primary)] leading-none mt-0.5">
+        {value}
+        {sub && <span className="text-[9px] font-normal text-[var(--text-tertiary)] ml-0.5">{sub}</span>}
+      </p>
     </div>
   )
 }
