@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Car, Fuel, Calendar, Hash, Gauge, Palette } from 'lucide-react'
+import { Car, Fuel, Calendar, Hash, Gauge } from 'lucide-react'
 import { Modal, Input, Select, Button, Badge } from '../ui'
 import { useT } from '../../i18n/LocaleContext'
+import { IconPicker } from './vehicle/IconPicker'
+import { ColorPicker, COLORS } from './vehicle/ColorPicker'
 
 export interface Vehicle {
   id: string
@@ -17,9 +19,7 @@ export interface Vehicle {
   color: string
 }
 
-const ICONS = ['🚗', '🚙', '🛻', '🏎️', '🚐', '🛵', '⚡']
 const FUELS: Vehicle['fuel'][] = ['E10', 'E5', 'Super Plus', 'Diesel', 'Autogas', 'Strom']
-const COLORS = ['#1f2937', '#dc2626', '#2563eb', '#16a34a', '#ca8a04', '#7c3aed', '#db2777', '#ea580c']
 
 interface VehicleEditModalProps {
   open: boolean
@@ -88,26 +88,7 @@ export function VehicleEditModal({ open, onClose, onSave, onDelete, vehicle }: V
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         {/* Icon + name + color */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">Symbol</p>
-            <div className="grid grid-cols-7 gap-1 sm:grid-cols-4">
-              {ICONS.map(icon => (
-                <button
-                  key={icon}
-                  type="button"
-                  onClick={() => update('icon', icon)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border text-lg transition-all ${
-                    draft.icon === icon
-                      ? 'border-[oklch(0.65_0.24_252/0.5)] bg-[oklch(0.65_0.24_252/0.1)] shadow-[0_0_0_3px_oklch(0.65_0.24_252/0.15)]'
-                      : 'border-[var(--border-default)] hover:border-[var(--border-strong)]'
-                  }`}
-                  aria-label={`Symbol ${icon}`}
-                >
-                  {icon}
-                </button>
-              ))}
-            </div>
-          </div>
+          <IconPicker value={draft.icon} onChange={icon => update('icon', icon)} />
 
           <div className="flex-1 flex flex-col gap-3">
             <Input
@@ -118,23 +99,7 @@ export function VehicleEditModal({ open, onClose, onSave, onDelete, vehicle }: V
               onChange={e => update('name', e.target.value)}
               error={errors.name}
             />
-            <div>
-              <p className="text-xs font-medium text-[var(--text-secondary)] mb-2 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Farbe</p>
-              <div className="flex flex-wrap gap-2">
-                {COLORS.map(c => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => update('color', c)}
-                    className={`relative h-7 w-7 rounded-full border-2 transition-all hover:scale-110 ${
-                      draft.color === c ? 'border-white ring-2 ring-offset-2 ring-offset-[var(--bg-elev-2)] ring-[var(--border-strong)]' : 'border-transparent'
-                    }`}
-                    style={{ background: c }}
-                    aria-label={`Farbe ${c}`}
-                  />
-                ))}
-              </div>
-            </div>
+            <ColorPicker value={draft.color} onChange={color => update('color', color)} />
           </div>
         </div>
 
