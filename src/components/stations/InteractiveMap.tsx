@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Circle, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -284,7 +284,6 @@ function ZoomButton({ dir, ariaLabel, children }: { dir: 'in' | 'out'; ariaLabel
     <button
       onClick={() => {
         const mapEl = document.querySelector('.leaflet-container') as HTMLElement & { _leaflet_map?: L.Map }
-        // @ts-expect-error — Leaflet attaches the map instance to the DOM node
         const map: L.Map | undefined = mapEl?._leaflet_map ?? (window as { __tpMap?: L.Map }).__tpMap
         if (!map) return
         if (dir === 'in') map.zoomIn()

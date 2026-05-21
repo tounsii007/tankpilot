@@ -1,5 +1,4 @@
 import { type ReactNode, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface MobileCarouselProps {

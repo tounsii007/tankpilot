@@ -1,4 +1,4 @@
-import { type CSSProperties } from 'react'
+import { type CSSProperties, type ReactElement } from 'react'
 import type { Locale } from '../../i18n/LocaleContext'
 
 interface FlagIconProps {
@@ -42,7 +42,7 @@ const LABELS: Record<Locale, string> = {
   fr: 'Français',
 }
 
-const FLAGS: Record<Locale, JSX.Element> = {
+const FLAGS: Record<Locale, ReactElement> = {
   /** Germany — black / red / gold horizontal stripes */
   de: (
     <svg viewBox="0 0 24 18" width="100%" height="100%" preserveAspectRatio="none">

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, Fuel, Bell, Star, ArrowRight, Settings, Trash2 } from 'lucide-react'
+import { Search, Fuel, Bell, Star, ArrowRight, Settings } from 'lucide-react'
 import {
   Button, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter,
   Input, Textarea, Badge, Modal, Tabs, TabList, TabTrigger, TabContent,

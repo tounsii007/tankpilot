@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   CreditCard, ChevronLeft, Lock, Shield, Check, X,
-  Sparkles, ArrowRight, Tag, Loader2, MapPin, User, Mail,
+  Sparkles, ArrowRight, Tag, MapPin, User, Mail,
 } from 'lucide-react'
 import { Button, Input, Badge, useToast } from '../components/ui'
 import {
@@ -55,17 +55,17 @@ export default function CheckoutPage() {
   const { status: authStatus, user } = useAuth()
   const billingConfig = useBillingConfig()
 
+  // Read URL params first (referenced by effects below)
+  const planId = (params.get('plan') ?? 'plus') as PlanId
+  const cycle  = (params.get('cycle') ?? 'yearly') as BillingCycle
+  const plan = getPlan(planId)
+
   // Anonymous users cannot check out
   useEffect(() => {
     if (authStatus === 'unauthenticated') {
       navigate(`/login?next=${encodeURIComponent(`/checkout?plan=${planId}&cycle=${cycle}`)}`, { replace: true })
     }
   }, [authStatus, navigate, planId, cycle])
-
-  // Read URL params
-  const planId = (params.get('plan') ?? 'plus') as PlanId
-  const cycle  = (params.get('cycle') ?? 'yearly') as BillingCycle
-  const plan = getPlan(planId)
 
   // Bounce if invalid
   useEffect(() => {
