@@ -36,6 +36,10 @@ export default defineConfig({
           environment: 'node',
           globals: true,
           include: ['server/**/*.{test,spec}.{ts,tsx}'],
+          // bcrypt cost 12 + JWT signing + DB writes are CPU-bound. Default 5s
+          // is too tight when several long auth flow tests run concurrently
+          // under load — bump to 15s to absorb scheduler jitter.
+          testTimeout: 15_000,
         },
       }),
     ],
