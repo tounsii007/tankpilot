@@ -257,6 +257,11 @@ export const en: Record<TranslationKey, string> = {
   'settings.toastThemeChanged':'Theme changed',
   'settings.toastAccent':  'Accent color applied',
   'settings.toastLangChanged': 'Language changed',
+  'settings.preview':         'Live preview',
+  'settings.previewPrice':    'Price per litre',
+  'settings.previewMonthly':  'Monthly cost',
+  'settings.previewDate':     'Today’s date',
+  'settings.availableLangs':  'Available languages',
 
   // Placeholder
   'placeholder.cta':  'This page will be built in one of the next iterations.',
