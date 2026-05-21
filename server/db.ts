@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { runMigrations } from './db/migrate'
 
 const DB_PATH = process.env.DB_PATH ?? './server/data.db'
 
@@ -109,6 +110,25 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_email_outbox_to ON email_outbox(to_email);
 `)
+
+/* ─── Versioned migrations ────────────────────────────────────────────────
+ * The CREATE TABLE statements above are the legacy bootstrap (iter 1-15).
+ * From iter 16 onward, NEW tables and ALTER TABLE statements live in
+ * server/db/migrations/NNNN_*.sql and are applied by runMigrations() below.
+ * The runner is idempotent: re-running on an existing database is a no-op,
+ * and 0001_initial_baseline.sql uses IF NOT EXISTS for every statement so
+ * pre-existing databases pick up the baseline cleanly.
+ */
+const _migResults = runMigrations(db)
+const _migErrors  = _migResults.filter(r => r.status === 'error')
+if (_migErrors.length > 0) {
+  // Migrations should never fail silently — print and (in production) refuse to start
+  // eslint-disable-next-line no-console
+  console.error('[migrations] FAILED:', _migErrors)
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(`Refusing to start: ${_migErrors.length} migration(s) failed`)
+  }
+}
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 export interface UserRow {
