@@ -264,6 +264,55 @@ export const fr: Record<TranslationKey, string> = {
   'settings.previewDate':     'Date du jour',
   'settings.availableLangs':  'Langues disponibles',
 
+  // Form validation
+  'validation.required':         'Obligatoire',
+  'validation.nameRequired':     'Le nom est obligatoire.',
+  'validation.emailRequired':    'L’adresse e-mail est obligatoire.',
+  'validation.emailInvalid':     'Adresse e-mail invalide.',
+  'validation.passwordRequired': 'Le mot de passe est obligatoire.',
+  'validation.passwordMin6':     'Au moins 6 caractères.',
+  'validation.passwordMin8':     'Au moins 8 caractères.',
+  'validation.acceptTerms':      'Merci d’accepter les conditions.',
+  'validation.phoneInvalid':     'Numéro de téléphone invalide',
+  'validation.yearInvalid':      'Année invalide',
+  'validation.postalInvalid':    'Code postal invalide',
+  'validation.cardNumberInvalid':'Numéro de carte invalide',
+  'validation.cardExpiryInvalid':'Date d’expiration invalide',
+  'validation.cardCvcDigits':    'Code à {n} chiffres',
+  'validation.cardholderRequired':'Nom du titulaire requis',
+  'validation.ibanInvalid':      'IBAN invalide',
+  'validation.fixFields':        'Merci de corriger les champs en évidence.',
+
+  // Toast messages — generic
+  'toast.error':              'Erreur',
+  'toast.saveFailed':         'Échec de l’enregistrement',
+  'toast.deleteFailed':       'Échec de la suppression',
+
+  // Toast messages — auth flows
+  'toast.googleFailed':       'Connexion Google échouée',
+  'toast.googleErr.invalid_state':  'Jeton de sécurité invalide ou expiré. Merci de réessayer.',
+  'toast.googleErr.oauth_failed':   'Connexion Google échouée. Merci de réessayer.',
+  'toast.googleErr.access_denied':  'Tu as annulé la connexion Google.',
+  'toast.googleErr.missing_params': 'La réponse de Google était incomplète.',
+  'toast.pwResetSuccess':     'Mot de passe mis à jour',
+  'toast.pwResetSuccessBody': 'Connecte-toi avec ton nouveau mot de passe.',
+  'toast.loginFailed':        'Connexion échouée',
+  'toast.mfaFailed':          'Vérification MFA échouée',
+  'toast.backupCodeUsed':     'Code de secours utilisé',
+  'toast.backupCodeBody':     'Génère de nouveaux codes dans les paramètres dès que possible.',
+  'toast.registerFailed':     'Inscription échouée',
+  'toast.mfaCodeRequired':    'Entre un code à 6 chiffres ou un code de secours',
+
+  // Toast messages — checkout / payment
+  'toast.paymentSuccess':     'Paiement réussi',
+  'toast.paymentFailed':      'Paiement échoué',
+  'toast.welcomePlan':        'Bienvenue chez TankPilot {plan} !',
+  'toast.paidAs':             'Payé avec {email}',
+  'toast.promoApplied':       'Code promo appliqué',
+  'toast.promoDiscount':      'Remise de {amount} €',
+  'toast.promoInvalid':       'Code promo invalide',
+  'toast.paypalError':        'Erreur PayPal',
+
   // Auth flow — Forgot password
   'auth.forgot.title':         'Mot de passe oublié ?',
   'auth.forgot.subtitle':      'Nous envoyons un lien de réinitialisation à ton adresse e-mail.',

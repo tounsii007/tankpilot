@@ -262,6 +262,55 @@ export const de = {
   'settings.previewDate':     'Heutiges Datum',
   'settings.availableLangs':  'Verfügbare Sprachen',
 
+  // Form validation
+  'validation.required':         'Pflichtfeld',
+  'validation.nameRequired':     'Name ist erforderlich.',
+  'validation.emailRequired':    'E-Mail ist erforderlich.',
+  'validation.emailInvalid':     'Ungültige E-Mail-Adresse.',
+  'validation.passwordRequired': 'Passwort ist erforderlich.',
+  'validation.passwordMin6':     'Mindestens 6 Zeichen.',
+  'validation.passwordMin8':     'Mindestens 8 Zeichen.',
+  'validation.acceptTerms':      'Bitte akzeptiere die Bedingungen.',
+  'validation.phoneInvalid':     'Ungültige Telefonnummer',
+  'validation.yearInvalid':      'Ungültiges Jahr',
+  'validation.postalInvalid':    'Ungültige PLZ',
+  'validation.cardNumberInvalid':'Ungültige Kartennummer',
+  'validation.cardExpiryInvalid':'Ungültiges Ablaufdatum',
+  'validation.cardCvcDigits':    '{n}-stelliger Code',
+  'validation.cardholderRequired':'Karteninhaber erforderlich',
+  'validation.ibanInvalid':      'Ungültige IBAN',
+  'validation.fixFields':        'Bitte korrigiere die markierten Felder.',
+
+  // Toast messages — generic
+  'toast.error':              'Fehler',
+  'toast.saveFailed':         'Speichern fehlgeschlagen',
+  'toast.deleteFailed':       'Löschen fehlgeschlagen',
+
+  // Toast messages — auth flows
+  'toast.googleFailed':       'Google-Anmeldung fehlgeschlagen',
+  'toast.googleErr.invalid_state':  'Sicherheits-Token ungültig oder abgelaufen. Bitte erneut versuchen.',
+  'toast.googleErr.oauth_failed':   'Anmeldung über Google fehlgeschlagen. Bitte erneut versuchen.',
+  'toast.googleErr.access_denied':  'Du hast die Anmeldung über Google abgebrochen.',
+  'toast.googleErr.missing_params': 'Antwort von Google war unvollständig.',
+  'toast.pwResetSuccess':     'Passwort aktualisiert',
+  'toast.pwResetSuccessBody': 'Bitte melde dich mit deinem neuen Passwort an.',
+  'toast.loginFailed':        'Anmeldung fehlgeschlagen',
+  'toast.mfaFailed':          'MFA fehlgeschlagen',
+  'toast.backupCodeUsed':     'Backup-Code verwendet',
+  'toast.backupCodeBody':     'Bitte erstelle bei Gelegenheit neue Codes in den Einstellungen.',
+  'toast.registerFailed':     'Registrierung fehlgeschlagen',
+  'toast.mfaCodeRequired':    'Bitte 6-stelligen Code oder Backup-Code eingeben',
+
+  // Toast messages — checkout / payment
+  'toast.paymentSuccess':     'Zahlung erfolgreich',
+  'toast.paymentFailed':      'Zahlung fehlgeschlagen',
+  'toast.welcomePlan':        'Willkommen bei TankPilot {plan}!',
+  'toast.paidAs':             'Bezahlt als {email}',
+  'toast.promoApplied':       'Gutschein eingelöst',
+  'toast.promoDiscount':      '{amount} € Rabatt',
+  'toast.promoInvalid':       'Ungültiger Code',
+  'toast.paypalError':        'PayPal-Fehler',
+
   // Auth flow — Forgot password
   'auth.forgot.title':         'Passwort vergessen?',
   'auth.forgot.subtitle':      'Wir senden dir einen Link zum Zurücksetzen an deine E-Mail-Adresse.',

@@ -54,12 +54,12 @@ export default function SignupPage() {
 
   const validate = () => {
     const e: Record<string, string> = {}
-    if (!name.trim()) e.name = 'Name ist erforderlich.'
-    if (!email) e.email = 'E-Mail ist erforderlich.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Ungültige E-Mail-Adresse.'
-    if (!password) e.password = 'Passwort ist erforderlich.'
-    else if (password.length < 8) e.password = 'Mindestens 8 Zeichen.'
-    if (!agreed) e.agreed = 'Bitte akzeptiere die Bedingungen.'
+    if (!name.trim()) e.name = t('validation.nameRequired')
+    if (!email) e.email = t('validation.emailRequired')
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t('validation.emailInvalid')
+    if (!password) e.password = t('validation.passwordRequired')
+    else if (password.length < 8) e.password = t('validation.passwordMin8')
+    if (!agreed) e.agreed = t('validation.acceptTerms')
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -76,7 +76,7 @@ export default function SignupPage() {
                   : result.field === 'password' ? 'password'
                   : 'general'
       setErrors(prev => ({ ...prev, [field]: result.error }))
-      toast.error('Registrierung fehlgeschlagen', result.error)
+      toast.error(t('toast.registerFailed'), result.error)
       return
     }
 

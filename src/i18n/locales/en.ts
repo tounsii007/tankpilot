@@ -264,6 +264,55 @@ export const en: Record<TranslationKey, string> = {
   'settings.previewDate':     'Today’s date',
   'settings.availableLangs':  'Available languages',
 
+  // Form validation
+  'validation.required':         'Required',
+  'validation.nameRequired':     'Name is required.',
+  'validation.emailRequired':    'Email is required.',
+  'validation.emailInvalid':     'Invalid email address.',
+  'validation.passwordRequired': 'Password is required.',
+  'validation.passwordMin6':     'At least 6 characters.',
+  'validation.passwordMin8':     'At least 8 characters.',
+  'validation.acceptTerms':      'Please accept the terms.',
+  'validation.phoneInvalid':     'Invalid phone number',
+  'validation.yearInvalid':      'Invalid year',
+  'validation.postalInvalid':    'Invalid postal code',
+  'validation.cardNumberInvalid':'Invalid card number',
+  'validation.cardExpiryInvalid':'Invalid expiry date',
+  'validation.cardCvcDigits':    '{n}-digit code',
+  'validation.cardholderRequired':'Cardholder name required',
+  'validation.ibanInvalid':      'Invalid IBAN',
+  'validation.fixFields':        'Please fix the highlighted fields.',
+
+  // Toast messages — generic
+  'toast.error':              'Error',
+  'toast.saveFailed':         'Save failed',
+  'toast.deleteFailed':       'Delete failed',
+
+  // Toast messages — auth flows
+  'toast.googleFailed':       'Google sign-in failed',
+  'toast.googleErr.invalid_state':  'Security token invalid or expired. Please try again.',
+  'toast.googleErr.oauth_failed':   'Google sign-in failed. Please try again.',
+  'toast.googleErr.access_denied':  'You cancelled the Google sign-in.',
+  'toast.googleErr.missing_params': 'Google response was incomplete.',
+  'toast.pwResetSuccess':     'Password updated',
+  'toast.pwResetSuccessBody': 'Please sign in with your new password.',
+  'toast.loginFailed':        'Sign-in failed',
+  'toast.mfaFailed':          'MFA failed',
+  'toast.backupCodeUsed':     'Backup code used',
+  'toast.backupCodeBody':     'Please generate new codes in Settings when you can.',
+  'toast.registerFailed':     'Sign-up failed',
+  'toast.mfaCodeRequired':    'Enter a 6-digit code or a backup code',
+
+  // Toast messages — checkout / payment
+  'toast.paymentSuccess':     'Payment successful',
+  'toast.paymentFailed':      'Payment failed',
+  'toast.welcomePlan':        'Welcome to TankPilot {plan}!',
+  'toast.paidAs':             'Paid as {email}',
+  'toast.promoApplied':       'Promo code applied',
+  'toast.promoDiscount':      '{amount} € discount',
+  'toast.promoInvalid':       'Invalid promo code',
+  'toast.paypalError':        'PayPal error',
+
   // Auth flow — Forgot password
   'auth.forgot.title':         'Forgot your password?',
   'auth.forgot.subtitle':      'We’ll send a reset link to your email address.',

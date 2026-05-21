@@ -91,17 +91,17 @@ function ProfileTab() {
 
   const validate = () => {
     const e: Record<string, string> = {}
-    if (!form.name.trim()) e.name = 'Pflichtfeld'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Ungültige E-Mail'
-    if (form.phone && !/^[+\d\s()-]{6,}$/.test(form.phone)) e.phone = 'Ungültige Telefonnummer'
-    if (form.bio.length > 160) e.bio = `Zu lang (${form.bio.length}/160)`
+    if (!form.name.trim()) e.name = t('validation.required')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = t('validation.emailInvalid')
+    if (form.phone && !/^[+\d\s()-]{6,}$/.test(form.phone)) e.phone = t('validation.phoneInvalid')
+    if (form.bio.length > 160) e.bio = `${form.bio.length}/160`
     setErrors(e)
     return Object.keys(e).length === 0
   }
 
   const save = async () => {
     if (!validate()) {
-      toast.error('Bitte korrigiere die markierten Felder.')
+      toast.error(t('validation.fixFields'))
       return
     }
     setSaving(true)
@@ -125,8 +125,8 @@ function ProfileTab() {
       void refreshAuth()  // sync banner if email changed
       toast.success(t('settings.toastSaved'), t('settings.toastSavedDesc'))
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Speichern fehlgeschlagen'
-      toast.error('Fehler', msg)
+      const msg = err instanceof ApiError ? err.message : t('toast.saveFailed')
+      toast.error(t('toast.error'), msg)
     } finally {
       setSaving(false)
     }
@@ -289,7 +289,7 @@ function VehiclesTab() {
       }
       close()
     } catch (err) {
-      toast.error('Speichern fehlgeschlagen', err instanceof ApiError ? err.message : '')
+      toast.error(t('toast.saveFailed'), err instanceof ApiError ? err.message : '')
     }
   }
 
@@ -304,7 +304,7 @@ function VehiclesTab() {
       close()
       if (v) toast.warning('Fahrzeug entfernt', v.name)
     } catch (err) {
-      toast.error('Löschen fehlgeschlagen', err instanceof ApiError ? err.message : '')
+      toast.error(t('toast.deleteFailed'), err instanceof ApiError ? err.message : '')
     }
   }
 
@@ -498,7 +498,7 @@ function AlertsTab() {
         },
       })
     } catch (err) {
-      toast.error('Speichern fehlgeschlagen', err instanceof ApiError ? err.message : '')
+      toast.error(t('toast.saveFailed'), err instanceof ApiError ? err.message : '')
     }
   }
 
