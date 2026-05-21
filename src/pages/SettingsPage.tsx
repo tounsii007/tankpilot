@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
 import { useLocale, useT, type Locale } from '../i18n/LocaleContext'
 import { AvatarUpload } from '../components/settings/AvatarUpload'
+import { AddressAutocomplete } from '../components/ui/AddressAutocomplete'
 import { VehicleEditModal, type Vehicle } from '../components/settings/VehicleEditModal'
 import { api, ApiError } from '../api/client'
 import { parseUserAgent, maskIp, relativeTime } from '../lib/userAgent'
@@ -204,7 +205,22 @@ function ProfileTab() {
               <Input label="Telefon (optional)" leftIcon={<Phone />} value={form.phone} onChange={e => update('phone', e.target.value)} error={errors.phone}
                 hint={!form.phoneVerified && form.phone ? 'Bestätigungs-SMS ausstehend' : undefined}
               />
-              <Input label={t('settings.homePostal')} leftIcon={<MapPin />} value={form.postal} onChange={e => update('postal', e.target.value)} placeholder="80331 München" />
+              <AddressAutocomplete
+                label={t('settings.homePostal')}
+                placeholder="80331 München"
+                value={form.postal}
+                onChange={(v) => update('postal', v)}
+                onResolve={(r) => {
+                  // Use the most specific address line we have: "PLZ Stadt"
+                  // (matches the field's existing semantics — "Heimatort / PLZ")
+                  const postal = r.address.postal ?? ''
+                  const city   = r.address.city ?? ''
+                  const next   = [postal, city].filter(Boolean).join(' ').trim() || r.label
+                  update('postal', next)
+                }}
+                countryCodes="de,at,ch"
+                autoComplete="postal-code"
+              />
             </div>
             <Input
               label={t('settings.bioLabel')}

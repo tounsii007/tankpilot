@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   CreditCard, ChevronLeft, Lock, Shield, Check, X,
-  Sparkles, ArrowRight, Tag, MapPin, User, Mail,
+  Sparkles, ArrowRight, Tag, User, Mail,
 } from 'lucide-react'
 import { Button, Input, Badge, useToast } from '../components/ui'
+import { AddressAutocomplete } from '../components/ui/AddressAutocomplete'
+import type { GeoResult } from '../hooks/useGeocoder'
 import { useT } from '../i18n/LocaleContext'
 import {
   getPlan, priceFor, yearlySavingsPct, type PlanId, type BillingCycle,
@@ -243,6 +245,19 @@ export default function CheckoutPage() {
                   value={billing}
                   errors={billingErr}
                   onChange={(k, v) => setBilling(f => ({ ...f, [k]: v }))}
+                  onAddressResolved={(r) => {
+                    // Auto-fill the structured fields from the geocoded result.
+                    // Keep whatever the user already typed in fields the lookup
+                    // didn't fill (e.g. company, fullName).
+                    setBilling(f => ({
+                      ...f,
+                      street: [r.address.street, r.address.houseNumber].filter(Boolean).join(' ').trim() || f.street,
+                      postal: r.address.postal ?? f.postal,
+                      city:   r.address.city ?? f.city,
+                      country: (r.address.countryCode ?? f.country.toLowerCase()).toUpperCase(),
+                    }))
+                    setBillingErr({})
+                  }}
                 />
               )}
               {step === 'payment' && (
@@ -362,11 +377,12 @@ function StepIndicator({ step }: { step: Step }) {
 
 /* ─── Billing step ───────────────────────────────────────────────────────── */
 function BillingStep({
-  value, errors, onChange,
+  value, errors, onChange, onAddressResolved,
 }: {
   value: { fullName: string; email: string; company: string; street: string; postal: string; city: string; country: string }
   errors: Record<string, string>
   onChange: (k: keyof typeof value, v: string) => void
+  onAddressResolved: (r: GeoResult) => void
 }) {
   return (
     <motion.section
@@ -387,7 +403,16 @@ function BillingStep({
         <Input label="Firma (optional)" value={value.company} onChange={e => onChange('company', e.target.value)} />
       </div>
       <div className="mt-4">
-        <Input label="Straße & Hausnummer" leftIcon={<MapPin />} value={value.street} onChange={e => onChange('street', e.target.value)} error={errors.street} placeholder="Hauptstraße 12" />
+        <AddressAutocomplete
+          label="Straße & Hausnummer"
+          placeholder="Hauptstraße 12"
+          value={value.street}
+          onChange={(v) => onChange('street', v)}
+          onResolve={onAddressResolved}
+          error={errors.street}
+          countryCodes={value.country.toLowerCase()}
+          autoComplete="street-address"
+        />
       </div>
       <div className="mt-4 grid grid-cols-3 gap-4">
         <Input label="PLZ" value={value.postal} onChange={e => onChange('postal', e.target.value)} error={errors.postal} placeholder="80331" />

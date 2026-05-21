@@ -351,6 +351,19 @@ export const en: Record<TranslationKey, string> = {
   'toast.csvExport':          'Export',
   'toast.csvExportBody':      'Preparing CSV…',
 
+  // Address autocomplete + geolocation
+  'addr.useMyLocation':       'Use my location',
+  'addr.searching':           'Searching…',
+  'addr.noMatches':           'No matches',
+  'addr.gpsAccuracy':         'Accuracy ±{value}',
+  'toast.geoRequesting':      'Locating you…',
+  'toast.geoUsed':            'Location applied',
+  'toast.geoFailed':          'Location lookup failed',
+  'toast.geoDenied':          'Location access denied. Enable it in your browser settings.',
+  'toast.geoUnavailable':     'Location unavailable',
+  'toast.geoTimeout':         'Location request timed out',
+  'toast.geoUnsupported':     'Your browser does not support geolocation',
+
   // Toast messages — stations
   'toast.priceAlertSet':      'Price alert set',
   'toast.priceAlertSetBody':  'You will be notified when {station} drops.',
