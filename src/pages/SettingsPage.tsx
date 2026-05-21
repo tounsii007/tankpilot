@@ -293,40 +293,199 @@ function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
   )
 }
 
-/* ─── Notifications tab ───────────────────────────────────────────────────── */
+/* ─── Notifications tab — channels, quiet hours, per-alert settings ──────── */
+type NotifKey = 'priceAlert' | 'weeklyReport' | 'savingsTips' | 'nearbyDeals' | 'appUpdates'
+type ChannelKey = 'push' | 'email' | 'sms'
+
+interface NotifState {
+  enabled: Record<NotifKey, boolean>
+  channels: Record<NotifKey, Record<ChannelKey, boolean>>
+  quietHours: { enabled: boolean; from: string; to: string }
+  priceTarget: number
+  priceAlertRadius: number
+}
+
+const DEFAULT_NOTIF: NotifState = {
+  enabled: { priceAlert: true, weeklyReport: true, savingsTips: true, nearbyDeals: false, appUpdates: false },
+  channels: {
+    priceAlert:   { push: true,  email: false, sms: false },
+    weeklyReport: { push: false, email: true,  sms: false },
+    savingsTips:  { push: true,  email: false, sms: false },
+    nearbyDeals:  { push: true,  email: false, sms: false },
+    appUpdates:   { push: false, email: true,  sms: false },
+  },
+  quietHours: { enabled: true, from: '22:00', to: '07:00' },
+  priceTarget: 1.75,
+  priceAlertRadius: 5,
+}
+
 function AlertsTab() {
   const t = useT()
-  const [settings, setSettings] = useState({
-    priceAlert: true, weeklyReport: true, appUpdates: false, savingsTips: true, nearbyDeals: false,
-  })
   const toast = useToast()
-  const toggle = (k: keyof typeof settings) => setSettings(p => ({ ...p, [k]: !p[k] }))
+  const [state, setState] = useState<NotifState>(DEFAULT_NOTIF)
 
-  const items: { key: keyof typeof settings; label: string; desc: string }[] = [
-    { key: 'priceAlert',   label: t('settings.alert.price'),   desc: t('settings.alert.priceDesc') },
-    { key: 'weeklyReport', label: t('settings.alert.weekly'),  desc: t('settings.alert.weeklyDesc') },
-    { key: 'savingsTips',  label: t('settings.alert.tips'),    desc: t('settings.alert.tipsDesc') },
-    { key: 'nearbyDeals',  label: t('settings.alert.deals'),   desc: t('settings.alert.dealsDesc') },
-    { key: 'appUpdates',   label: t('settings.alert.updates'), desc: t('settings.alert.updatesDesc') },
+  const items: { key: NotifKey; label: string; desc: string; icon: React.ReactNode }[] = [
+    { key: 'priceAlert',   label: t('settings.alert.price'),   desc: t('settings.alert.priceDesc'),  icon: <TrendingDown /> },
+    { key: 'weeklyReport', label: t('settings.alert.weekly'),  desc: t('settings.alert.weeklyDesc'), icon: <Mail /> },
+    { key: 'savingsTips',  label: t('settings.alert.tips'),    desc: t('settings.alert.tipsDesc'),   icon: <Bell /> },
+    { key: 'nearbyDeals',  label: t('settings.alert.deals'),   desc: t('settings.alert.dealsDesc'),  icon: <MapPin /> },
+    { key: 'appUpdates',   label: t('settings.alert.updates'), desc: t('settings.alert.updatesDesc'),icon: <Phone /> },
   ]
 
+  const toggleEnabled = (k: NotifKey) => {
+    setState(s => ({ ...s, enabled: { ...s.enabled, [k]: !s.enabled[k] } }))
+  }
+
+  const toggleChannel = (k: NotifKey, ch: ChannelKey) => {
+    setState(s => ({
+      ...s,
+      channels: { ...s.channels, [k]: { ...s.channels[k], [ch]: !s.channels[k][ch] } },
+    }))
+  }
+
+  const enabledCount = Object.values(state.enabled).filter(Boolean).length
+
   return (
-    <Card padding="none">
-      <div className="px-5 py-4 border-b border-[var(--border-subtle)]">
-        <CardTitle>{t('settings.pushNotifs')}</CardTitle>
-      </div>
-      <div className="divide-y divide-[var(--border-subtle)]">
-        {items.map(({ key, label, desc }) => (
-          <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">
-            <div>
-              <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-              <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{desc}</p>
-            </div>
-            <Toggle checked={settings[key]} onChange={() => { toggle(key); toast.info(label) }} />
+    <div className="flex flex-col gap-5">
+      {/* Summary header */}
+      <Card padding="md">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>{t('settings.pushNotifs')}</CardTitle>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+              {enabledCount} von {items.length} aktiv · Stille Zeiten {state.quietHours.enabled ? `${state.quietHours.from}–${state.quietHours.to}` : 'aus'}
+            </p>
           </div>
-        ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => { setState(DEFAULT_NOTIF); toast.info('Auf Standard zurückgesetzt') }}
+          >
+            Zurücksetzen
+          </Button>
+        </div>
+      </Card>
+
+      {/* Per-notification settings */}
+      <Card padding="none">
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {items.map(({ key, label, desc, icon }) => {
+            const enabled = state.enabled[key]
+            const channels = state.channels[key]
+            return (
+              <div key={key} className={`px-5 py-4 transition-opacity ${!enabled ? 'opacity-60' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[oklch(0.65_0.24_252/0.1)] text-[oklch(0.82_0.16_200)] [&_svg]:h-4 [&_svg]:w-4">
+                    {icon}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
+                    <p className="mt-0.5 text-xs text-[var(--text-tertiary)]">{desc}</p>
+
+                    {/* Channels */}
+                    {enabled && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-disabled)]">Kanal:</span>
+                        {(['push', 'email', 'sms'] as ChannelKey[]).map(ch => (
+                          <button
+                            key={ch}
+                            onClick={() => toggleChannel(key, ch)}
+                            className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-all ${
+                              channels[ch]
+                                ? 'border-[oklch(0.65_0.24_252/0.4)] bg-[oklch(0.65_0.24_252/0.1)] text-[oklch(0.82_0.16_200)]'
+                                : 'border-[var(--border-subtle)] text-[var(--text-disabled)] hover:text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {channels[ch] && <Check className="h-2.5 w-2.5" />}
+                            {ch.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Price-alert extra controls */}
+                    {key === 'priceAlert' && enabled && (
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-disabled)] mb-1">Wunschpreis</p>
+                          <div className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] glass px-3 h-8">
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={state.priceTarget}
+                              onChange={e => setState(s => ({ ...s, priceTarget: Number(e.target.value) }))}
+                              className="flex-1 bg-transparent text-xs font-semibold tabular-nums text-[var(--text-primary)] outline-none"
+                            />
+                            <span className="text-[10px] text-[var(--text-disabled)]">€/L</span>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-disabled)] mb-1">Radius</p>
+                          <div className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] glass px-3 h-8">
+                            <input
+                              type="range"
+                              min={1}
+                              max={20}
+                              value={state.priceAlertRadius}
+                              onChange={e => setState(s => ({ ...s, priceAlertRadius: Number(e.target.value) }))}
+                              className="flex-1 h-1 accent-[oklch(0.65_0.24_252)]"
+                            />
+                            <span className="text-[10px] font-semibold tabular-nums text-[var(--text-primary)] w-10 text-right">{state.priceAlertRadius} km</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <Toggle checked={enabled} onChange={() => toggleEnabled(key)} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      {/* Quiet hours */}
+      <Card padding="md">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <CardTitle>Stille Stunden</CardTitle>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">In diesem Zeitraum erhältst du keine Push-Nachrichten.</p>
+          </div>
+          <Toggle
+            checked={state.quietHours.enabled}
+            onChange={(v) => setState(s => ({ ...s, quietHours: { ...s.quietHours, enabled: v } }))}
+          />
+        </div>
+        {state.quietHours.enabled && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 block">Von</label>
+              <input
+                type="time"
+                value={state.quietHours.from}
+                onChange={e => setState(s => ({ ...s, quietHours: { ...s.quietHours, from: e.target.value } }))}
+                className="h-10 w-full rounded-xl border border-[var(--border-default)] glass px-3 text-sm text-[var(--text-primary)] bg-transparent outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 block">Bis</label>
+              <input
+                type="time"
+                value={state.quietHours.to}
+                onChange={e => setState(s => ({ ...s, quietHours: { ...s.quietHours, to: e.target.value } }))}
+                className="h-10 w-full rounded-xl border border-[var(--border-default)] glass px-3 text-sm text-[var(--text-primary)] bg-transparent outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
+              />
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <div className="flex justify-end">
+        <Button variant="primary" icon={<Check />} onClick={() => toast.success(t('settings.toastSaved'), `${enabledCount} aktive Benachrichtigungen`)}>
+          {t('common.save')}
+        </Button>
       </div>
-    </Card>
+    </div>
   )
 }
 
@@ -584,27 +743,319 @@ function PreviewRow({ label, value }: { label: string; value: React.ReactNode })
   )
 }
 
-/* ─── Security tab ────────────────────────────────────────────────────────── */
+/* ─── Security tab — 2FA, password change, sessions, danger zone ──────────── */
+interface Session {
+  id: string
+  device: string
+  browser: string
+  ip: string
+  location: string
+  lastActive: string
+  current: boolean
+}
+
+const SESSIONS: Session[] = [
+  { id: 's1', device: 'MacBook Pro 14"',    browser: 'Chrome 134',  ip: '85.214.•••.42',   location: 'München, DE',  lastActive: 'Aktiv jetzt',     current: true },
+  { id: 's2', device: 'iPhone 15 Pro',      browser: 'Safari iOS',  ip: '79.215.•••.18',   location: 'München, DE',  lastActive: 'Vor 2 Stunden',   current: false },
+  { id: 's3', device: 'iPad Air',           browser: 'Safari iPad', ip: '85.214.•••.42',   location: 'Augsburg, DE', lastActive: 'Vor 3 Tagen',     current: false },
+]
+
 function SecurityTab() {
   const t = useT()
   const toast = useToast()
+  const [twoFA, setTwoFA] = useState(false)
+  const [twoFAStep, setTwoFAStep] = useState<'idle' | 'qr' | 'verify' | 'done'>('idle')
+  const [otpCode, setOtpCode] = useState('')
+  const [pwOpen, setPwOpen] = useState(false)
+  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' })
+  const [pwErrors, setPwErrors] = useState<Record<string, string>>({})
+  const [sessions, setSessions] = useState(SESSIONS)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
+
+  const handle2FA = () => {
+    if (twoFA) {
+      setTwoFA(false)
+      setTwoFAStep('idle')
+      toast.warning('2FA deaktiviert')
+    } else {
+      setTwoFAStep('qr')
+    }
+  }
+
+  const verify2FA = () => {
+    if (otpCode.length !== 6) {
+      toast.error('6-stelliger Code erforderlich')
+      return
+    }
+    setTwoFA(true)
+    setTwoFAStep('done')
+    setOtpCode('')
+    toast.success('2FA aktiviert', 'Dein Konto ist jetzt zusätzlich gesichert.')
+    setTimeout(() => setTwoFAStep('idle'), 1500)
+  }
+
+  const submitPw = (e: React.FormEvent) => {
+    e.preventDefault()
+    const errs: Record<string, string> = {}
+    if (!pwForm.current) errs.current = 'Aktuelles Passwort erforderlich'
+    if (pwForm.next.length < 8) errs.next = 'Min. 8 Zeichen'
+    if (pwForm.next !== pwForm.confirm) errs.confirm = 'Passwörter stimmen nicht überein'
+    setPwErrors(errs)
+    if (Object.keys(errs).length) return
+    setPwOpen(false)
+    setPwForm({ current: '', next: '', confirm: '' })
+    toast.success('Passwort geändert', 'Du bleibst angemeldet.')
+  }
+
+  const revokeSession = (id: string) => {
+    const s = sessions.find(x => x.id === id)
+    setSessions(list => list.filter(x => x.id !== id))
+    if (s) toast.warning('Session beendet', s.device)
+  }
+
+  const revokeAll = () => {
+    setSessions(list => list.filter(x => x.current))
+    toast.warning('Alle anderen Sessions beendet')
+  }
+
+  const handleDelete = () => {
+    if (deleteConfirm !== 'KONTO LÖSCHEN') {
+      toast.error('Bestätigungstext stimmt nicht überein')
+      return
+    }
+    setDeleteOpen(false)
+    setDeleteConfirm('')
+    toast.warning('Konto-Löschung in Bearbeitung', 'Du erhältst eine E-Mail-Bestätigung.')
+  }
+
   return (
-    <Card padding="md">
-      <CardTitle>{t('settings.2faTitle')}</CardTitle>
-      <CardContent>
-        <div className="flex flex-col gap-3">
-          <Button variant="secondary" icon={<Shield />} onClick={() => toast.info(t('settings.enable2fa'))}>
-            {t('settings.enable2fa')}
-          </Button>
-          <Button variant="secondary" onClick={() => toast.info(t('settings.changePw'))}>
-            {t('settings.changePw')}
-          </Button>
-          <Button variant="danger" onClick={() => toast.warning(t('settings.deleteAccount'))}>
-            {t('settings.deleteAccount')}
-          </Button>
+    <div className="flex flex-col gap-5">
+      {/* 2FA card */}
+      <Card padding="md">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <CardTitle>Zwei-Faktor-Authentifizierung</CardTitle>
+              {twoFA && <Badge variant="success" dot>Aktiv</Badge>}
+            </div>
+            <p className="text-xs text-[var(--text-tertiary)]">
+              Schütze dein Konto mit einem zusätzlichen Code beim Anmelden. Empfohlen.
+            </p>
+          </div>
+          <Toggle checked={twoFA} onChange={handle2FA} />
         </div>
-      </CardContent>
-    </Card>
+
+        {twoFAStep === 'qr' && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elev-2)] p-5">
+              <p className="text-sm font-medium text-[var(--text-primary)] mb-3">Schritt 1/2 — Authenticator-App einrichten</p>
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-white">
+                  {/* Fake QR code */}
+                  <svg viewBox="0 0 100 100" className="h-28 w-28">
+                    <rect width="100" height="100" fill="white" />
+                    {Array.from({ length: 100 }).map((_, i) => {
+                      const x = (i % 10) * 10
+                      const y = Math.floor(i / 10) * 10
+                      // Pseudo-random pattern based on i
+                      const filled = ((i * 7 + 3) % 11) > 5
+                      return filled ? <rect key={i} x={x} y={y} width="9" height="9" fill="black" /> : null
+                    })}
+                    {/* Corner markers */}
+                    {[{ x: 0, y: 0 }, { x: 70, y: 0 }, { x: 0, y: 70 }].map(({ x, y }, i) => (
+                      <g key={i}>
+                        <rect x={x} y={y} width="30" height="30" fill="white" />
+                        <rect x={x} y={y} width="30" height="30" fill="none" stroke="black" strokeWidth="3" />
+                        <rect x={x + 10} y={y + 10} width="10" height="10" fill="black" />
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-[var(--text-tertiary)] mb-2">
+                    Scanne den QR-Code mit deiner Authenticator-App (Google Authenticator, Authy, 1Password, …).
+                  </p>
+                  <div className="rounded-lg bg-[var(--bg-elev-3)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] break-all">
+                    JBSWY3DPEHPK3PXP — TankPilot
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => { navigator.clipboard?.writeText('JBSWY3DPEHPK3PXP'); toast.success('Code kopiert') }}
+                  >
+                    Code kopieren
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <Button variant="ghost" onClick={() => setTwoFAStep('idle')}>Abbrechen</Button>
+                <Button variant="primary" onClick={() => setTwoFAStep('verify')}>Weiter</Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {twoFAStep === 'verify' && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elev-2)] p-5">
+              <p className="text-sm font-medium text-[var(--text-primary)] mb-3">Schritt 2/2 — Code eingeben</p>
+              <p className="text-xs text-[var(--text-tertiary)] mb-3">Gib den 6-stelligen Code aus deiner App ein:</p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                  className="flex-1 h-12 rounded-xl border border-[var(--border-default)] glass px-4 text-center font-mono text-2xl tabular-nums tracking-[0.4em] text-[var(--text-primary)] outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
+                />
+                <Button variant="primary" size="lg" onClick={verify2FA} disabled={otpCode.length !== 6}>Bestätigen</Button>
+              </div>
+              <div className="mt-4 flex items-center justify-end">
+                <Button variant="ghost" size="sm" onClick={() => setTwoFAStep('idle')}>Abbrechen</Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </Card>
+
+      {/* Password change */}
+      <Card padding="md">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Passwort</CardTitle>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">Zuletzt geändert vor 47 Tagen</p>
+          </div>
+          <Button variant="secondary" onClick={() => setPwOpen(true)}>{t('settings.changePw')}</Button>
+        </div>
+
+        {pwOpen && (
+          <motion.form
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            onSubmit={submitPw}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elev-2)] p-5">
+              <Input
+                label="Aktuelles Passwort"
+                type="password"
+                value={pwForm.current}
+                onChange={e => setPwForm(f => ({ ...f, current: e.target.value }))}
+                error={pwErrors.current}
+              />
+              <Input
+                label="Neues Passwort"
+                type="password"
+                value={pwForm.next}
+                onChange={e => setPwForm(f => ({ ...f, next: e.target.value }))}
+                error={pwErrors.next}
+                hint="Min. 8 Zeichen, mit Zahl und Sonderzeichen"
+              />
+              <Input
+                label="Neues Passwort bestätigen"
+                type="password"
+                value={pwForm.confirm}
+                onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))}
+                error={pwErrors.confirm}
+              />
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" onClick={() => { setPwOpen(false); setPwForm({ current: '', next: '', confirm: '' }); setPwErrors({}) }}>
+                  Abbrechen
+                </Button>
+                <Button type="submit" variant="primary">Passwort ändern</Button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </Card>
+
+      {/* Active sessions */}
+      <Card padding="none">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+          <div>
+            <CardTitle>Aktive Sessions</CardTitle>
+            <p className="mt-1 text-xs text-[var(--text-tertiary)]">{sessions.length} Geräte angemeldet</p>
+          </div>
+          {sessions.length > 1 && (
+            <Button variant="danger" size="sm" onClick={revokeAll}>Alle anderen beenden</Button>
+          )}
+        </div>
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {sessions.map(s => (
+            <div key={s.id} className="flex items-center gap-4 px-5 py-4">
+              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.current ? 'bg-[oklch(0.74_0.18_155/0.15)] text-[oklch(0.74_0.18_155)]' : 'bg-[var(--bg-elev-3)] text-[var(--text-secondary)]'}`}>
+                {s.device.includes('iPhone') || s.device.includes('iPad') ? <Phone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">{s.device}</p>
+                  {s.current && <Badge variant="success" size="sm">Diese Sitzung</Badge>}
+                </div>
+                <p className="text-xs text-[var(--text-tertiary)]">
+                  {s.browser} · {s.location} · {s.ip} · {s.lastActive}
+                </p>
+              </div>
+              {!s.current && (
+                <button
+                  onClick={() => revokeSession(s.id)}
+                  className="text-xs font-medium text-[oklch(0.65_0.24_25)] hover:underline"
+                >
+                  Beenden
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Danger zone */}
+      <Card padding="md" className="border-[oklch(0.65_0.24_25/0.3)]">
+        <CardTitle className="text-[oklch(0.65_0.24_25)]">Gefahrenzone</CardTitle>
+        <p className="mt-1 text-xs text-[var(--text-tertiary)]">Diese Aktion kann nicht rückgängig gemacht werden.</p>
+
+        {!deleteOpen ? (
+          <div className="mt-4">
+            <Button variant="danger" icon={<Trash2 />} onClick={() => setDeleteOpen(true)}>{t('settings.deleteAccount')}</Button>
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-4 overflow-hidden"
+          >
+            <div className="rounded-2xl border border-[oklch(0.65_0.24_25/0.3)] bg-[oklch(0.65_0.24_25/0.05)] p-4">
+              <p className="text-sm font-medium text-[var(--text-primary)] mb-2">
+                Gib zur Bestätigung <span className="font-mono font-bold text-[oklch(0.65_0.24_25)]">KONTO LÖSCHEN</span> ein:
+              </p>
+              <Input
+                value={deleteConfirm}
+                onChange={e => setDeleteConfirm(e.target.value)}
+                placeholder="KONTO LÖSCHEN"
+              />
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <Button variant="ghost" onClick={() => { setDeleteOpen(false); setDeleteConfirm('') }}>Abbrechen</Button>
+                <Button variant="danger" disabled={deleteConfirm !== 'KONTO LÖSCHEN'} onClick={handleDelete}>
+                  Endgültig löschen
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </Card>
+    </div>
   )
 }
 
