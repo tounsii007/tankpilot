@@ -255,6 +255,11 @@ export const de = {
   'settings.toastThemeChanged':'Theme geändert',
   'settings.toastAccent':  'Akzentfarbe übernommen',
   'settings.toastLangChanged': 'Sprache geändert',
+  'settings.preview':         'Live-Vorschau',
+  'settings.previewPrice':    'Preis pro Liter',
+  'settings.previewMonthly':  'Monatskosten',
+  'settings.previewDate':     'Heutiges Datum',
+  'settings.availableLangs':  'Verfügbare Sprachen',
 
   // Placeholder
   'placeholder.cta':  'Diese Seite wird in einer der nächsten Iterationen gebaut.',
