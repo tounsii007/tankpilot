@@ -3,17 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   CreditCard, Calendar, Receipt, Download, RefreshCw, AlertCircle,
-  Check, X, Plus, Trash2, FileText, Star,
+  Check, X, Plus, Trash2, Star,
 } from 'lucide-react'
 import { Card, CardTitle, CardContent, Button, Badge, Modal, Input, useToast } from '../components/ui'
 import { useSubscription } from '../billing/SubscriptionContext'
 import { getPlan } from '../billing/plans'
-import { generateMockInvoices, DEFAULT_PAYMENT_METHODS, type Invoice, type PaymentMethodStored } from '../billing/invoices'
+import { generateMockInvoices, DEFAULT_PAYMENT_METHODS, type PaymentMethodStored } from '../billing/invoices'
 import { PlanBadge } from '../components/billing/PlanBadge'
 import { useT } from '../i18n/LocaleContext'
-import {
-  formatCardNumber, detectCardBrand, luhnValid, formatExpiry, expiryValid, cvcValid,
-} from '../billing/payment'
+import { Stat } from './subscription/Stat'
+import { PerkLine } from './subscription/PerkLine'
+import { InvoiceRow } from './subscription/InvoiceRow'
+import { AddCardModal } from './subscription/AddCardModal'
 
 export default function SubscriptionPage() {
   const navigate = useNavigate()
@@ -312,126 +313,5 @@ export default function SubscriptionPage() {
         </div>
       </Modal>
     </main>
-  )
-}
-
-/* ─── Sub-components ─────────────────────────────────────────────────────── */
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elev-2)] px-4 py-3">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)]">
-        <span className="[&_svg]:h-3 [&_svg]:w-3">{icon}</span>
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-bold tabular-nums text-[var(--text-primary)]">{value}</p>
-    </div>
-  )
-}
-
-function PerkLine({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-      <span className="[&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
-      {label}
-    </div>
-  )
-}
-
-function InvoiceRow({ invoice }: { invoice: Invoice }) {
-  const toast = useToast()
-  const t = useT()
-  return (
-    <div className="flex items-center gap-4 px-5 py-4">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--bg-elev-3)] text-[var(--text-secondary)]">
-        <FileText className="h-4 w-4" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold text-[var(--text-primary)]">{invoice.description}</p>
-          {invoice.status === 'paid'    && <Badge variant="success" size="sm" dot>Bezahlt</Badge>}
-          {invoice.status === 'pending' && <Badge variant="warning" size="sm" dot>Ausstehend</Badge>}
-          {invoice.status === 'failed'  && <Badge variant="danger"  size="sm" dot>Fehlgeschlagen</Badge>}
-        </div>
-        <p className="text-xs text-[var(--text-tertiary)] font-mono">
-          {invoice.number} · {new Date(invoice.date).toLocaleDateString('de-DE')} · {invoice.paymentMethod}
-        </p>
-      </div>
-      <div className="text-right">
-        <p className="font-semibold text-[var(--text-primary)] tabular-nums">
-          {invoice.amountTotal.toFixed(2).replace('.', ',')} €
-        </p>
-        <button
-          onClick={() => toast.info(t('toast.invoiceDownload'), invoice.number)}
-          className="text-xs text-[oklch(0.82_0.16_200)] hover:underline"
-        >
-          PDF
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/* ─── Add card modal ─────────────────────────────────────────────────────── */
-function AddCardModal({ open, onClose, onSave }: {
-  open: boolean
-  onClose: () => void
-  onSave: (label: string, expiry: string) => void
-}) {
-  const [number, setNumber] = useState('')
-  const [expiry, setExpiry] = useState('')
-  const [cvc, setCvc] = useState('')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  const brand = detectCardBrand(number)
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const errs: Record<string, string> = {}
-    if (!luhnValid(number)) errs.number = 'Ungültige Kartennummer'
-    if (!expiryValid(expiry)) errs.expiry = 'Ungültiges Ablaufdatum'
-    if (!cvcValid(cvc, brand)) errs.cvc = `${brand.cvcLength}-stelliger Code`
-    setErrors(errs)
-    if (Object.keys(errs).length) return
-
-    const last4 = number.replace(/\s/g, '').slice(-4)
-    const label = `${brand.name === 'unknown' ? 'Karte' : brand.name.toUpperCase()} •••• ${last4}`
-    onSave(label, expiry)
-    setNumber(''); setExpiry(''); setCvc(''); setErrors({})
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title="Karte hinzufügen" size="md">
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Input
-          label="Kartennummer"
-          value={number}
-          onChange={e => setNumber(formatCardNumber(e.target.value))}
-          placeholder="4242 4242 4242 4242"
-          leftIcon={<CreditCard />}
-          error={errors.number}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label="Ablauf"
-            value={expiry}
-            onChange={e => setExpiry(formatExpiry(e.target.value))}
-            placeholder="12/28"
-            error={errors.expiry}
-          />
-          <Input
-            label="CVC"
-            value={cvc}
-            onChange={e => setCvc(e.target.value.replace(/\D/g, '').slice(0, brand.cvcLength))}
-            placeholder={brand.cvcLength === 4 ? '1234' : '123'}
-            error={errors.cvc}
-            maxLength={brand.cvcLength}
-          />
-        </div>
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-          <Button type="button" variant="ghost" onClick={onClose}>Abbrechen</Button>
-          <Button type="submit" variant="primary">Karte speichern</Button>
-        </div>
-      </form>
-    </Modal>
   )
 }
