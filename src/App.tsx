@@ -1,25 +1,35 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { LocaleProvider } from './i18n/LocaleContext'
 import { SubscriptionProvider } from './billing/SubscriptionContext'
-import { ToastProvider, ScrollToTopButton } from './components/ui'
+import { ToastProvider, ScrollToTopButton, Spinner } from './components/ui'
 import { PageTransition } from './components/layout/PageTransition'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import MobileBottomNav from './components/layout/MobileBottomNav'
 import LandingPage from './pages/LandingPage'
-import ComponentsPage from './pages/ComponentsPage'
-import StationsPage from './pages/StationsPage'
-import DashboardPage from './pages/DashboardPage'
-import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import SettingsPage from './pages/SettingsPage'
-import UpgradePage from './pages/UpgradePage'
-import CheckoutPage from './pages/CheckoutPage'
-import SubscriptionPage from './pages/SubscriptionPage'
 import { useScrollToTop } from './hooks/useScrollToTop'
-
 import { useT } from './i18n/LocaleContext'
+
+// Lazy-loaded routes — load on demand, keeps initial bundle slim
+const ComponentsPage   = lazy(() => import('./pages/ComponentsPage'))
+const StationsPage     = lazy(() => import('./pages/StationsPage'))
+const DashboardPage    = lazy(() => import('./pages/DashboardPage'))
+const LoginPage        = lazy(() => import('./pages/LoginPage'))
+const SignupPage       = lazy(() => import('./pages/SignupPage'))
+const SettingsPage     = lazy(() => import('./pages/SettingsPage'))
+const UpgradePage      = lazy(() => import('./pages/UpgradePage'))
+const CheckoutPage     = lazy(() => import('./pages/CheckoutPage'))
+const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'))
+
+function RouteSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <Spinner size="lg" />
+    </div>
+  )
+}
 
 function PlaceholderPage({ title }: { title: string }) {
   const t = useT()
@@ -41,19 +51,21 @@ function AppInner() {
       <Navbar />
       <div className="pb-16 md:pb-0">
         <PageTransition>
-          <Routes>
-            <Route path="/"           element={<LandingPage />} />
-            <Route path="/stations"   element={<StationsPage />} />
-            <Route path="/dashboard"  element={<DashboardPage />} />
-            <Route path="/login"      element={<LoginPage />} />
-            <Route path="/signup"     element={<SignupPage />} />
-            <Route path="/settings"   element={<SettingsPage />} />
-            <Route path="/upgrade"    element={<UpgradePage />} />
-            <Route path="/checkout"     element={<CheckoutPage />} />
-            <Route path="/subscription" element={<SubscriptionPage />} />
-            <Route path="/components" element={<ComponentsPage />} />
-            <Route path="/features"   element={<PlaceholderPage title="Features" />} />
-          </Routes>
+          <Suspense fallback={<RouteSpinner />}>
+            <Routes>
+              <Route path="/"             element={<LandingPage />} />
+              <Route path="/stations"     element={<StationsPage />} />
+              <Route path="/dashboard"    element={<DashboardPage />} />
+              <Route path="/login"        element={<LoginPage />} />
+              <Route path="/signup"       element={<SignupPage />} />
+              <Route path="/settings"     element={<SettingsPage />} />
+              <Route path="/upgrade"      element={<UpgradePage />} />
+              <Route path="/checkout"     element={<CheckoutPage />} />
+              <Route path="/subscription" element={<SubscriptionPage />} />
+              <Route path="/components"   element={<ComponentsPage />} />
+              <Route path="/features"     element={<PlaceholderPage title="Features" />} />
+            </Routes>
+          </Suspense>
         </PageTransition>
         <Footer />
       </div>
