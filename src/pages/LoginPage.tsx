@@ -7,6 +7,7 @@ import { useT } from '../i18n/LocaleContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useAuthProviders } from '../hooks/useAuthProviders'
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton'
+import { MfaStep } from './auth/MfaStep'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -144,39 +145,14 @@ export default function LoginPage() {
         >
           {/* MFA step */}
           {mfaToken ? (
-            <form onSubmit={submitMfa} noValidate className="flex flex-col gap-4">
-              <div>
-                <p className="font-semibold text-[var(--text-primary)]">Zwei-Faktor-Code</p>
-                <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                  Gib den 6-stelligen Code aus deiner Authenticator-App oder einen Backup-Code ein.
-                </p>
-              </div>
-              <input
-                type="text"
-                inputMode="text"
-                value={mfaCode}
-                onChange={e => { setMfaCode(e.target.value); setMfaError(null) }}
-                placeholder="123456 oder abcde-12345"
-                maxLength={20}
-                autoFocus
-                className="h-12 w-full rounded-xl border border-[var(--border-default)] glass px-4 text-center font-mono text-xl tabular-nums tracking-[0.3em] text-[var(--text-primary)] outline-none focus:border-[oklch(0.65_0.24_252/0.6)]"
-              />
-              {mfaError && (
-                <div className="rounded-xl border border-[oklch(0.65_0.24_25/0.3)] bg-[oklch(0.65_0.24_25/0.08)] px-3 py-2 text-xs text-[oklch(0.65_0.24_25)]">
-                  {mfaError}
-                </div>
-              )}
-              <Button type="submit" variant="primary" size="lg" fullWidth loading={mfaLoading}>
-                Bestätigen
-              </Button>
-              <button
-                type="button"
-                onClick={() => { setMfaToken(null); setMfaCode(''); setMfaError(null) }}
-                className="text-center text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-              >
-                Zurück zur Anmeldung
-              </button>
-            </form>
+            <MfaStep
+              mfaCode={mfaCode}
+              setMfaCode={(code) => { setMfaCode(code); setMfaError(null) }}
+              mfaError={mfaError}
+              mfaLoading={mfaLoading}
+              onSubmit={submitMfa}
+              onCancel={() => { setMfaToken(null); setMfaCode(''); setMfaError(null) }}
+            />
           ) : (<>
 
           {/* Social auth */}
