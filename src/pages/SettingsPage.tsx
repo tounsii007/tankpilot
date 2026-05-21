@@ -16,6 +16,9 @@ import { useTheme } from '../contexts/ThemeContext'
 import { useLocale, useT, type Locale } from '../i18n/LocaleContext'
 import { AvatarUpload } from '../components/settings/AvatarUpload'
 import { VehicleEditModal, type Vehicle } from '../components/settings/VehicleEditModal'
+import { api } from '../api/client'
+import { parseUserAgent, maskIp, relativeTime } from '../lib/userAgent'
+import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../billing/SubscriptionContext'
 import { getPlan } from '../billing/plans'
 import { PlanBadge } from '../components/billing/PlanBadge'
@@ -758,21 +761,26 @@ function PreviewRow({ label, value }: { label: string; value: React.ReactNode })
 }
 
 /* ─── Security tab — 2FA, password change, sessions, danger zone ──────────── */
-interface Session {
+interface ApiSession {
   id: string
-  device: string
-  browser: string
-  ip: string
-  location: string
-  lastActive: string
-  current: boolean
+  userAgent: string | null
+  ip: string | null
+  createdAt: number
+  lastUsedAt: number
+  expiresAt: number
+  current?: boolean
 }
 
-const SESSIONS: Session[] = [
-  { id: 's1', device: 'MacBook Pro 14"',    browser: 'Chrome 134',  ip: '85.214.•••.42',   location: 'München, DE',  lastActive: 'Aktiv jetzt',     current: true },
-  { id: 's2', device: 'iPhone 15 Pro',      browser: 'Safari iOS',  ip: '79.215.•••.18',   location: 'München, DE',  lastActive: 'Vor 2 Stunden',   current: false },
-  { id: 's3', device: 'iPad Air',           browser: 'Safari iPad', ip: '85.214.•••.42',   location: 'Augsburg, DE', lastActive: 'Vor 3 Tagen',     current: false },
-]
+interface ApiLoginEvent {
+  id: string
+  eventType: string
+  provider: string | null
+  success: boolean
+  failureReason: string | null
+  userAgent: string | null
+  ip: string | null
+  createdAt: number
+}
 
 function SecurityTab() {
   const t = useT()
@@ -783,9 +791,23 @@ function SecurityTab() {
   const [pwOpen, setPwOpen] = useState(false)
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' })
   const [pwErrors, setPwErrors] = useState<Record<string, string>>({})
-  const [sessions, setSessions] = useState(SESSIONS)
+  const [sessions, setSessions] = useState<ApiSession[]>([])
+  const [loginEvents, setLoginEvents] = useState<ApiLoginEvent[]>([])
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      api<{ sessions: ApiSession[] }>('/api/auth/sessions').catch(() => ({ sessions: [] as ApiSession[] })),
+      api<{ events: ApiLoginEvent[] }>('/api/auth/login-history').catch(() => ({ events: [] as ApiLoginEvent[] })),
+    ]).then(([s, e]) => {
+      if (cancelled) return
+      setSessions(s.sessions)
+      setLoginEvents(e.events)
+    })
+    return () => { cancelled = true }
+  }, [])
 
   const handle2FA = () => {
     if (twoFA) {
@@ -822,15 +844,24 @@ function SecurityTab() {
     toast.success('Passwort geändert', 'Du bleibst angemeldet.')
   }
 
-  const revokeSession = (id: string) => {
-    const s = sessions.find(x => x.id === id)
-    setSessions(list => list.filter(x => x.id !== id))
-    if (s) toast.warning('Session beendet', s.device)
+  const revokeSession = async (id: string) => {
+    try {
+      await api(`/api/auth/sessions/${id}`, { method: 'DELETE' })
+      setSessions(list => list.filter(x => x.id !== id))
+      toast.warning('Session beendet')
+    } catch {
+      toast.error('Fehler beim Beenden')
+    }
   }
 
-  const revokeAll = () => {
-    setSessions(list => list.filter(x => x.current))
-    toast.warning('Alle anderen Sessions beendet')
+  const revokeAll = async () => {
+    try {
+      await api('/api/auth/sessions/revoke-others', { method: 'POST' })
+      setSessions(list => list.filter(x => x.current))
+      toast.warning('Alle anderen Sessions beendet')
+    } catch {
+      toast.error('Fehler beim Beenden')
+    }
   }
 
   const handleDelete = () => {
@@ -1008,30 +1039,92 @@ function SecurityTab() {
           )}
         </div>
         <div className="divide-y divide-[var(--border-subtle)]">
-          {sessions.map(s => (
-            <div key={s.id} className="flex items-center gap-4 px-5 py-4">
-              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.current ? 'bg-[oklch(0.74_0.18_155/0.15)] text-[oklch(0.74_0.18_155)]' : 'bg-[var(--bg-elev-3)] text-[var(--text-secondary)]'}`}>
-                {s.device.includes('iPhone') || s.device.includes('iPad') ? <Phone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">{s.device}</p>
-                  {s.current && <Badge variant="success" size="sm">Diese Sitzung</Badge>}
-                </div>
-                <p className="text-xs text-[var(--text-tertiary)]">
-                  {s.browser} · {s.location} · {s.ip} · {s.lastActive}
-                </p>
-              </div>
-              {!s.current && (
-                <button
-                  onClick={() => revokeSession(s.id)}
-                  className="text-xs font-medium text-[oklch(0.65_0.24_25)] hover:underline"
-                >
-                  Beenden
-                </button>
-              )}
+          {sessions.length === 0 && (
+            <div className="px-5 py-8 text-center text-sm text-[var(--text-tertiary)]">
+              Keine aktiven Sessions.
             </div>
-          ))}
+          )}
+          {sessions.map(s => {
+            const ua = parseUserAgent(s.userAgent)
+            return (
+              <div key={s.id} className="flex items-center gap-4 px-5 py-4">
+                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.current ? 'bg-[oklch(0.74_0.18_155/0.15)] text-[oklch(0.74_0.18_155)]' : 'bg-[var(--bg-elev-3)] text-[var(--text-secondary)]'}`}>
+                  {ua.isMobile ? <Phone className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">{ua.device} · {ua.os}</p>
+                    {s.current && <Badge variant="success" size="sm">Diese Sitzung</Badge>}
+                  </div>
+                  <p className="text-xs text-[var(--text-tertiary)] truncate">
+                    {ua.browser} · {maskIp(s.ip)} · {relativeTime(s.lastUsedAt)}
+                  </p>
+                </div>
+                {!s.current && (
+                  <button
+                    onClick={() => revokeSession(s.id)}
+                    className="text-xs font-medium text-[oklch(0.65_0.24_25)] hover:underline"
+                  >
+                    Beenden
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      {/* Login history */}
+      <Card padding="none">
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)]">
+          <CardTitle>Anmelde-Verlauf</CardTitle>
+          <p className="mt-1 text-xs text-[var(--text-tertiary)]">Letzte 100 Ereignisse — registriert im Audit-Log.</p>
+        </div>
+        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)]">
+          {loginEvents.length === 0 && (
+            <div className="px-5 py-8 text-center text-sm text-[var(--text-tertiary)]">
+              Noch keine Ereignisse.
+            </div>
+          )}
+          {loginEvents.map(e => {
+            const ua = parseUserAgent(e.userAgent)
+            const labels: Record<string, string> = {
+              login_success: 'Erfolgreiche Anmeldung',
+              login_failed:  'Fehlgeschlagene Anmeldung',
+              logout:        'Abmeldung',
+              register:      'Registrierung',
+              oauth_login:   'Google-Anmeldung',
+            }
+            return (
+              <div key={e.id} className="flex items-start gap-3 px-5 py-3">
+                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                  e.success
+                    ? 'bg-[oklch(0.74_0.18_155/0.12)] text-[oklch(0.74_0.18_155)]'
+                    : 'bg-[oklch(0.65_0.24_25/0.12)] text-[oklch(0.65_0.24_25)]'
+                }`}>
+                  {e.success
+                    ? <ShieldCheck className="h-3.5 w-3.5" />
+                    : <AlertCircle className="h-3.5 w-3.5" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{labels[e.eventType] ?? e.eventType}</p>
+                    {e.provider && <Badge variant="default" size="sm">{e.provider}</Badge>}
+                    {!e.success && e.failureReason && (
+                      <Badge variant="danger" size="sm">{e.failureReason}</Badge>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-tertiary)] truncate">
+                    {ua.device} · {ua.browser} · {maskIp(e.ip)}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-[11px] text-[var(--text-tertiary)] tabular-nums whitespace-nowrap">{relativeTime(e.createdAt)}</p>
+                  <p className="text-[10px] text-[var(--text-disabled)]">{new Date(e.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </Card>
 
@@ -1165,7 +1258,15 @@ function BillingTab() {
 export default function SettingsPage() {
   const t = useT()
   const toast = useToast()
+  const navigate = useNavigate()
+  const { logout } = useAuth()
   const [activeSection, setActiveSection] = useState('profile')
+
+  const handleLogout = async () => {
+    await logout()
+    toast.success('Abgemeldet')
+    navigate('/login')
+  }
 
   const SIDEBAR_ITEMS = [
     { id: 'profile',     icon: User,       label: t('settings.profile') },
@@ -1216,7 +1317,7 @@ export default function SettingsPage() {
               ))}
               <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
                 <button
-                  onClick={() => toast.warning(t('settings.logout'))}
+                  onClick={handleLogout}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[oklch(0.65_0.24_25)] hover:bg-[oklch(0.65_0.24_25/0.08)] transition-colors w-full"
                 >
                   <LogOut className="h-4 w-4 shrink-0" />

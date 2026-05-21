@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Mail, Lock, Eye, EyeOff, Fuel, ArrowRight, Github } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, Fuel, ArrowRight } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
 import { useT } from '../i18n/LocaleContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useAuthProviders } from '../hooks/useAuthProviders'
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -16,6 +18,22 @@ export default function LoginPage() {
   const toast = useToast()
   const t = useT()
   const { login } = useAuth()
+  const providers = useAuthProviders()
+  const [searchParams] = useSearchParams()
+
+  // Surface OAuth errors that come back as ?error=...
+  useEffect(() => {
+    const err = searchParams.get('error')
+    if (err) {
+      const messages: Record<string, string> = {
+        invalid_state:    'Sicherheits-Token ungültig oder abgelaufen. Bitte erneut versuchen.',
+        oauth_failed:     'Anmeldung über Google fehlgeschlagen. Bitte erneut versuchen.',
+        access_denied:    'Du hast die Anmeldung über Google abgebrochen.',
+        missing_params:   'Antwort von Google war unvollständig.',
+      }
+      toast.error('Google-Anmeldung fehlgeschlagen', messages[err] ?? err)
+    }
+  }, [searchParams, toast])
 
   const validate = () => {
     const e: typeof errors = {}
@@ -80,15 +98,20 @@ export default function LoginPage() {
           className="gradient-border rounded-3xl p-6 shadow-[var(--shadow-card)]"
         >
           {/* Social auth */}
-          <Button variant="secondary" fullWidth icon={<Github className="h-4 w-4" />} className="mb-4">
-            {t('auth.gitHubLogin')}
-          </Button>
-
-          <div className="relative mb-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-            <span className="text-xs text-[var(--text-disabled)]">{t('auth.orEmail')}</span>
-            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-          </div>
+          {providers?.google.enabled && (
+            <>
+              <GoogleSignInButton
+                redirectTo="/dashboard"
+                mock={providers.google.mock}
+                className="mb-3"
+              />
+              <div className="relative mb-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                <span className="text-xs text-[var(--text-disabled)]">{t('auth.orEmail')}</span>
+                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+              </div>
+            </>
+          )}
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <Input
