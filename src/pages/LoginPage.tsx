@@ -21,7 +21,7 @@ export default function LoginPage() {
   const providers = useAuthProviders()
   const [searchParams] = useSearchParams()
 
-  // Surface OAuth errors that come back as ?error=...
+  // Surface OAuth errors + reset-success messages from query params
   useEffect(() => {
     const err = searchParams.get('error')
     if (err) {
@@ -32,6 +32,9 @@ export default function LoginPage() {
         missing_params:   'Antwort von Google war unvollständig.',
       }
       toast.error('Google-Anmeldung fehlgeschlagen', messages[err] ?? err)
+    }
+    if (searchParams.get('reset') === 'success') {
+      toast.success('Passwort aktualisiert', 'Bitte melde dich mit deinem neuen Passwort an.')
     }
   }, [searchParams, toast])
 
@@ -151,7 +154,7 @@ export default function LoginPage() {
                 <input type="checkbox" className="h-3.5 w-3.5 rounded accent-[oklch(0.65_0.24_252)]" />
                 <span className="text-xs text-[var(--text-tertiary)]">{t('auth.rememberMe')}</span>
               </label>
-              <Link to="#" className="text-xs text-[oklch(0.82_0.16_200)] hover:underline">
+              <Link to="/forgot-password" className="text-xs text-[oklch(0.82_0.16_200)] hover:underline">
                 {t('auth.forgotPw')}
               </Link>
             </div>

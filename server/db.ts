@@ -70,6 +70,44 @@ db.exec(`
     created_at      INTEGER NOT NULL,
     expires_at      INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash      TEXT PRIMARY KEY,        -- SHA-256 of the raw reset token
+    user_id         TEXT NOT NULL,
+    created_at      INTEGER NOT NULL,
+    expires_at      INTEGER NOT NULL,
+    used_at         INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
+
+  CREATE TABLE IF NOT EXISTS email_verifications (
+    token_hash      TEXT PRIMARY KEY,        -- SHA-256 of the raw token
+    user_id         TEXT NOT NULL,
+    email           TEXT NOT NULL,           -- snapshot — survives email change
+    created_at      INTEGER NOT NULL,
+    expires_at      INTEGER NOT NULL,
+    used_at         INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id);
+
+  -- Outbox for "sent" emails — in dev mode we just log them; in prod a worker
+  -- would dequeue and hand them to an SMTP relay.
+  CREATE TABLE IF NOT EXISTS email_outbox (
+    id              TEXT PRIMARY KEY,
+    to_email        TEXT NOT NULL,
+    template        TEXT NOT NULL,           -- 'password_reset' | 'email_verify' | 'welcome'
+    subject         TEXT NOT NULL,
+    body            TEXT NOT NULL,           -- plaintext, with one verification link
+    metadata_json   TEXT,
+    created_at      INTEGER NOT NULL,
+    sent_at         INTEGER
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_email_outbox_to ON email_outbox(to_email);
 `)
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */

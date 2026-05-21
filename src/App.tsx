@@ -9,6 +9,7 @@ import { PageTransition } from './components/layout/PageTransition'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import MobileBottomNav from './components/layout/MobileBottomNav'
+import { EmailVerificationBanner } from './components/auth/EmailVerificationBanner'
 import LandingPage from './pages/LandingPage'
 import { useScrollToTop } from './hooks/useScrollToTop'
 import { useT } from './i18n/LocaleContext'
@@ -22,7 +23,10 @@ const SignupPage       = lazy(() => import('./pages/SignupPage'))
 const SettingsPage     = lazy(() => import('./pages/SettingsPage'))
 const UpgradePage      = lazy(() => import('./pages/UpgradePage'))
 const CheckoutPage     = lazy(() => import('./pages/CheckoutPage'))
-const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'))
+const SubscriptionPage    = lazy(() => import('./pages/SubscriptionPage'))
+const ForgotPasswordPage  = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage   = lazy(() => import('./pages/ResetPasswordPage'))
+const VerifyEmailPage     = lazy(() => import('./pages/VerifyEmailPage'))
 
 function RouteSpinner() {
   return (
@@ -50,6 +54,7 @@ function AppInner() {
   return (
     <>
       <Navbar />
+      <EmailVerificationBanner />
       <div className="pb-16 md:pb-0">
         <PageTransition>
           <Suspense fallback={<RouteSpinner />}>
@@ -62,7 +67,10 @@ function AppInner() {
               <Route path="/settings"     element={<SettingsPage />} />
               <Route path="/upgrade"      element={<UpgradePage />} />
               <Route path="/checkout"     element={<CheckoutPage />} />
-              <Route path="/subscription" element={<SubscriptionPage />} />
+              <Route path="/subscription"     element={<SubscriptionPage />} />
+              <Route path="/forgot-password"  element={<ForgotPasswordPage />} />
+              <Route path="/reset-password"   element={<ResetPasswordPage />} />
+              <Route path="/verify-email"     element={<VerifyEmailPage />} />
               <Route path="/components"   element={<ComponentsPage />} />
               <Route path="/features"     element={<PlaceholderPage title="Features" />} />
             </Routes>
