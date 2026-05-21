@@ -1,7 +1,7 @@
 import { db } from '../db'
 import { hashToken, randomToken, hashPassword, passwordMeetsPolicy } from './hash'
 import { findUserByEmail, findUserById, normalizeEmail, rowToDto } from './users'
-import { queueEmail, passwordResetEmail, emailVerificationEmail } from './email'
+import { queueEmail, passwordResetEmail, emailVerificationEmail } from './mailer'
 
 const PASSWORD_RESET_TTL_MIN = 30
 const EMAIL_VERIFY_TTL_H = 24
