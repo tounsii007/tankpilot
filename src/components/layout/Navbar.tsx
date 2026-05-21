@@ -6,6 +6,7 @@ import { ThemeToggle } from '../ui/ThemeToggle'
 import { NavbarLanguageSwitcher } from '../ui/NavbarLanguageSwitcher'
 import { NotificationsBell } from '../notifications/NotificationsBell'
 import { useT } from '../../i18n/LocaleContext'
+import { prefetchRoute } from '../../hooks/useRoutePrefetch'
 
 const NAV_LINKS = [
   { href: '/stations',  key: 'nav.stations'  as const, icon: Map },
@@ -56,6 +57,8 @@ export default function Navbar() {
               <Link
                 key={href}
                 to={href}
+                onMouseEnter={() => prefetchRoute(href)}
+                onFocus={() => prefetchRoute(href)}
                 className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
                   pathname === href
                     ? 'bg-[oklch(0.65_0.24_252/0.15)] text-[oklch(0.82_0.16_200)]'
