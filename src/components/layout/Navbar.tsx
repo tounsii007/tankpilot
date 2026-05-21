@@ -1,0 +1,130 @@
+import { useState, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Fuel, Menu, X, Zap, Map, BarChart3, LogIn } from 'lucide-react'
+
+const NAV_LINKS = [
+  { href: '/stations', label: 'Tankstellen', icon: Map },
+  { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
+  { href: '/features', label: 'Features', icon: Zap },
+]
+
+export default function Navbar() {
+  const [scrolled, setScrolled] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const handler = () => setScrolled(window.scrollY > 20)
+    window.addEventListener('scroll', handler, { passive: true })
+    return () => window.removeEventListener('scroll', handler)
+  }, [])
+
+  useEffect(() => { setMobileOpen(false) }, [pathname])
+
+  return (
+    <>
+      <motion.header
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
+          scrolled
+            ? 'glass border-b border-[var(--border-default)] shadow-[0_8px_32px_-8px_oklch(0_0_0/0.3)]'
+            : 'bg-transparent'
+        }`}
+      >
+        <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 md:px-8">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[oklch(0.82_0.16_200)] via-[oklch(0.65_0.24_252)] to-[oklch(0.68_0.27_340)] shadow-[0_0_20px_oklch(0.65_0.24_252/0.4)] transition-all duration-300 group-hover:shadow-[0_0_28px_oklch(0.65_0.24_252/0.6)] group-hover:scale-110">
+              <Fuel className="h-4 w-4 text-white" />
+            </div>
+            <span className="text-base font-bold tracking-tight text-[var(--text-primary)]">
+              Tank<span className="gradient-text">Pilot</span>
+            </span>
+          </Link>
+
+          {/* Desktop Nav */}
+          <div className="hidden md:flex items-center gap-1">
+            {NAV_LINKS.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                to={href}
+                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
+                  pathname === href
+                    ? 'bg-[oklch(0.65_0.24_252/0.15)] text-[oklch(0.82_0.16_200)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop CTA */}
+          <div className="hidden md:flex items-center gap-3">
+            <Link
+              to="/login"
+              className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition-all hover:text-[var(--text-primary)]"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              Anmelden
+            </Link>
+            <Link
+              to="/signup"
+              className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[oklch(0.55_0.24_252)] to-[oklch(0.65_0.24_295)] px-4 py-2 text-sm font-semibold text-white shadow-[0_0_20px_oklch(0.65_0.24_252/0.35)] transition-all duration-300 hover:shadow-[0_0_28px_oklch(0.65_0.24_252/0.5)] hover:scale-[1.03] active:scale-[0.98]"
+            >
+              <span className="relative z-10">Kostenlos starten</span>
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full hover:translate-x-full transition-transform duration-700" />
+            </Link>
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            onClick={() => setMobileOpen(v => !v)}
+            className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label="Menü"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </nav>
+      </motion.header>
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 top-[57px] z-40 glass-strong border-b border-[var(--border-default)] px-5 pb-5 pt-3 md:hidden"
+          >
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  to={href}
+                  className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </Link>
+              ))}
+              <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-3">
+                <Link to="/login" className="rounded-xl border border-[var(--border-default)] px-4 py-2.5 text-center text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
+                  Anmelden
+                </Link>
+                <Link to="/signup" className="rounded-xl bg-gradient-to-r from-[oklch(0.55_0.24_252)] to-[oklch(0.65_0.24_295)] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-[0_0_16px_oklch(0.65_0.24_252/0.3)]">
+                  Kostenlos starten
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
