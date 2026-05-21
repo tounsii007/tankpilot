@@ -43,6 +43,28 @@ app.use('/api/*', cors({
 
 app.get('/api/health', (c) => c.json({ ok: true, ts: Date.now() }))
 
+// Static-serve avatar uploads (content-addressed → immutable, long cache)
+app.get('/uploads/avatars/:filename', async (c) => {
+  const { loadAvatar } = await import('./user/avatar')
+  const filename = c.req.param('filename')
+  if (!filename) return c.json({ error: 'Filename required' }, 400)
+
+  const file = loadAvatar(filename)
+  if (!file) return c.json({ error: 'Not found' }, 404)
+
+  const inm = c.req.header('if-none-match')
+  if (inm === file.etag) {
+    c.header('ETag', file.etag)
+    return c.body(null, 304)
+  }
+
+  c.header('Content-Type', file.mime)
+  c.header('Cache-Control', 'public, max-age=2592000, immutable')
+  c.header('ETag', file.etag)
+  // Hono accepts ArrayBuffer; Buffer is a subclass so a manual array-buffer view is the cleanest cast
+  return c.body(new Uint8Array(file.bytes).buffer as ArrayBuffer)
+})
+
 // CSRF guard on all /api/* (except OAuth callback which is invoked by Google
 // directly and uses a one-shot state token instead)
 app.use('/api/auth/*', async (c, next) => {
