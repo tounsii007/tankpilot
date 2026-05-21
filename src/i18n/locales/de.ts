@@ -153,6 +153,7 @@ export const de = {
   'dashboard.savedAmount':'{amount} € gespart',
 
   // Auth
+  'auth.logout':          'Abmelden',
   'auth.welcomeBack':     'Willkommen zurück',
   'auth.noAccount':       'Noch kein Konto?',
   'auth.signupFree':      'Kostenlos registrieren',

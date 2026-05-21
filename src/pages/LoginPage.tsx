@@ -21,6 +21,14 @@ export default function LoginPage() {
   const providers = useAuthProviders()
   const [searchParams] = useSearchParams()
 
+  // After successful login, prefer the `?next=` redirect from a protected-route
+  // guard; otherwise land on /dashboard. We only honor same-origin relative
+  // paths starting with "/" (and not "//") to prevent open-redirect abuse.
+  const nextParam = searchParams.get('next')
+  const redirectTo = (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//'))
+    ? nextParam
+    : '/dashboard'
+
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaError, setMfaError] = useState<string | null>(null)
@@ -72,7 +80,7 @@ export default function LoginPage() {
     }
 
     toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
-    setTimeout(() => navigate('/dashboard'), 600)
+    setTimeout(() => navigate(redirectTo), 600)
   }
 
   const submitMfa = async (e: React.FormEvent) => {
@@ -96,7 +104,7 @@ export default function LoginPage() {
     } else {
       toast.success(t('auth.toastWelcomeBack'), t('auth.toastRedirect'))
     }
-    setTimeout(() => navigate('/dashboard'), 600)
+    setTimeout(() => navigate(redirectTo), 600)
   }
 
   return (
