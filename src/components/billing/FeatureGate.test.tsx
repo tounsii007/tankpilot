@@ -1,74 +1,85 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { SubscriptionProvider, useSubscription } from '../../billing/SubscriptionContext'
+
+vi.mock('../../api/client', () => ({
+  api: vi.fn(),
+  ApiError: class ApiError extends Error {
+    status = 0; body: unknown = null
+    constructor(_s: number, m: string) { super(m) }
+  },
+}))
+
+vi.mock('../../contexts/AuthContext', () => ({
+  useAuth: () => ({
+    status: 'authenticated',
+    user: { id: 'u1', email: 'a@b.de', emailVerified: true, fullName: 'A', avatarUrl: null, oauthProvider: null, createdAt: 0 },
+    login: vi.fn(), logout: vi.fn(), register: vi.fn(), refresh: vi.fn(),
+  }),
+  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+
+import { SubscriptionProvider } from '../../billing/SubscriptionContext'
 import { FeatureGate, ProTag } from './FeatureGate'
 import { FEATURE_KEYS } from '../../billing/plans'
+import { api } from '../../api/client'
 
-function renderWith(children: React.ReactNode) {
-  return render(
-    <MemoryRouter>
-      <SubscriptionProvider>{children}</SubscriptionProvider>
-    </MemoryRouter>
-  )
+const mockApi = vi.mocked(api)
+
+function withSubscription(planId: 'free' | 'plus' | 'pro') {
+  mockApi.mockResolvedValueOnce({
+    subscription: planId === 'free' ? null : {
+      id: 's1', planId, cycle: 'monthly', status: 'active',
+      currentPeriodEnd: Date.now() + 1e9, cancelledAt: null, trialEndsAt: null,
+    },
+  })
 }
 
-function PlanInjector({ plan, children }: { plan: 'free' | 'plus' | 'pro'; children: React.ReactNode }) {
-  const { upgrade, downgrade } = useSubscription()
-  // useEffect not needed — synchronous mutation
-  if (plan === 'free') downgrade()
-  else upgrade(plan, 'monthly')
-  return <>{children}</>
-}
+const renderWith = (ui: React.ReactNode) =>
+  render(<MemoryRouter><SubscriptionProvider>{ui}</SubscriptionProvider></MemoryRouter>)
+
+beforeEach(() => { mockApi.mockReset() })
 
 describe('FeatureGate', () => {
-  it('renders children when user has the feature', () => {
-    localStorage.setItem('tp-subscription', JSON.stringify({
-      planId: 'pro', cycle: 'monthly', renewsAt: null, cancelledAt: null, trialEndsAt: null,
-    }))
+  it('renders children when user has the feature (pro plan, api feature)', async () => {
+    withSubscription('pro')
     renderWith(
       <FeatureGate feature={FEATURE_KEYS.api}>
         <p>Premium content visible</p>
       </FeatureGate>
     )
-    expect(screen.getByText('Premium content visible')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Premium content visible')).toBeInTheDocument())
   })
 
-  it('renders nothing when user lacks feature and no fallback', () => {
-    localStorage.setItem('tp-subscription', JSON.stringify({
-      planId: 'free', cycle: 'monthly', renewsAt: null, cancelledAt: null, trialEndsAt: null,
-    }))
+  it('renders nothing when user lacks feature and no fallback', async () => {
+    withSubscription('free')
     const { container } = renderWith(
       <FeatureGate feature={FEATURE_KEYS.predict}>
         <p>Hidden</p>
       </FeatureGate>
     )
-    expect(container.textContent).toBe('')
+    await waitFor(() => expect(container.textContent).toBe(''))
   })
 
-  it('renders fallback when provided', () => {
-    localStorage.setItem('tp-subscription', JSON.stringify({
-      planId: 'free', cycle: 'monthly', renewsAt: null, cancelledAt: null, trialEndsAt: null,
-    }))
+  it('renders fallback when provided', async () => {
+    withSubscription('free')
     renderWith(
       <FeatureGate feature={FEATURE_KEYS.predict} fallback={<p>Upgrade prompt</p>}>
         <p>Hidden</p>
       </FeatureGate>
     )
-    expect(screen.getByText('Upgrade prompt')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Upgrade prompt')).toBeInTheDocument())
     expect(screen.queryByText('Hidden')).not.toBeInTheDocument()
   })
 
-  it('shows locked overlay when showLocked=true', () => {
-    localStorage.setItem('tp-subscription', JSON.stringify({
-      planId: 'free', cycle: 'monthly', renewsAt: null, cancelledAt: null, trialEndsAt: null,
-    }))
+  it('shows locked overlay when showLocked=true', async () => {
+    withSubscription('free')
     renderWith(
       <FeatureGate feature={FEATURE_KEYS.predict} showLocked title="Locked" description="Upgrade to unlock">
         <p>Premium content</p>
       </FeatureGate>
     )
-    expect(screen.getByText('Locked')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Locked')).toBeInTheDocument())
     expect(screen.getByText('Upgrade to unlock')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Jetzt upgraden/i })).toBeInTheDocument()
   })
@@ -85,6 +96,3 @@ describe('ProTag', () => {
     expect(screen.getByText('Pro')).toBeInTheDocument()
   })
 })
-
-// Suppress unused warning for the test-helper component
-void PlanInjector

@@ -5,7 +5,9 @@ import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
 
 import './db'  // initialize schema
-import authRoutes from './auth/routes'
+import './billing/db'  // initialize billing schema
+import authRoutes    from './auth/routes'
+import billingRoutes from './billing/routes'
 
 const PORT = Number(process.env.PORT ?? 3001)
 
@@ -32,7 +34,8 @@ app.use('/api/*', cors({
 
 app.get('/api/health', (c) => c.json({ ok: true, ts: Date.now() }))
 
-app.route('/api/auth', authRoutes)
+app.route('/api/auth',    authRoutes)
+app.route('/api/billing', billingRoutes)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
