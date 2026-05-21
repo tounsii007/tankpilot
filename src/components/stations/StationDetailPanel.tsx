@@ -6,6 +6,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { Button, Badge, useToast } from '../ui'
 import { BRAND_COLORS, type Station, type FuelType } from './types'
+import { useT } from '../../i18n/LocaleContext'
 
 interface StationDetailPanelProps {
   station: Station | null
@@ -23,6 +24,7 @@ const PAYMENT_ICONS = {
 
 export function StationDetailPanel({ station, fuelType, onClose, onToggleFavorite }: StationDetailPanelProps) {
   const toast = useToast()
+  const t = useT()
 
   return (
     <AnimatePresence>
@@ -186,7 +188,7 @@ export function StationDetailPanel({ station, fuelType, onClose, onToggleFavorit
                 size="md"
                 fullWidth
                 icon={<Navigation />}
-                onClick={() => toast.success('Route gestartet', `Navigation zu ${station.name}`)}
+                onClick={() => toast.success(t('toast.routeStarted'), t('toast.routeStartedBody', { station: station.name }))}
               >
                 Route starten
               </Button>
@@ -202,14 +204,14 @@ export function StationDetailPanel({ station, fuelType, onClose, onToggleFavorit
                 <Heart className={`h-4 w-4 ${station.isFavorite ? 'fill-current' : ''}`} />
               </button>
               <button
-                onClick={() => toast.info('Preisalarm gesetzt', `Du wirst benachrichtigt, wenn ${station.name} günstiger wird.`)}
+                onClick={() => toast.info(t('toast.priceAlertSet'), t('toast.priceAlertSetBody', { station: station.name }))}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all"
                 aria-label="Preisalarm"
               >
                 <Bell className="h-4 w-4" />
               </button>
               <button
-                onClick={() => { navigator.clipboard?.writeText(`${station.name}\n${station.address}, ${station.postalCode} ${station.city}`); toast.success('Kopiert', 'Adresse in Zwischenablage.') }}
+                onClick={() => { navigator.clipboard?.writeText(`${station.name}\n${station.address}, ${station.postalCode} ${station.city}`); toast.success(t('toast.copied'), t('toast.copiedAddress')) }}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all"
                 aria-label="Teilen"
               >

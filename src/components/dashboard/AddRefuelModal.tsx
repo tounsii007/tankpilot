@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Fuel, Euro, Gauge, MapPin, FileText, Calendar } from 'lucide-react'
 import { Modal, Input, FancySelect, Button, useToast, type FancyOption } from '../ui'
 import { api, ApiError } from '../../api/client'
+import { useT } from '../../i18n/LocaleContext'
 
 interface Vehicle {
   id: string
@@ -18,6 +19,7 @@ interface AddRefuelModalProps {
 
 export function AddRefuelModal({ open, onClose, onCreated }: AddRefuelModalProps) {
   const toast = useToast()
+  const t = useT()
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [submitting, setSubmitting] = useState(false)
 
@@ -98,14 +100,14 @@ export function AddRefuelModal({ open, onClose, onCreated }: AddRefuelModalProps
           refueledAt: new Date(refueledAt).getTime(),
         },
       })
-      toast.success('Tankvorgang gespeichert', `${litersNum.toFixed(2)} L · ${total.toFixed(2).replace('.', ',')} €`)
+      toast.success(t('toast.refuelSaved'), `${litersNum.toFixed(2)} L · ${total.toFixed(2).replace('.', ',')} €`)
       // Reset
       setLiters(''); setPricePerLiter(''); setStationName(''); setStationBrand('')
       setOdometerKm(''); setNotes('')
       onCreated()
       onClose()
     } catch (err) {
-      toast.error('Speichern fehlgeschlagen', err instanceof ApiError ? err.message : '')
+      toast.error(t('toast.saveFailed'), err instanceof ApiError ? err.message : '')
     } finally {
       setSubmitting(false)
     }

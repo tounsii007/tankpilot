@@ -313,6 +313,53 @@ export const en: Record<TranslationKey, string> = {
   'toast.promoInvalid':       'Invalid promo code',
   'toast.paypalError':        'PayPal error',
 
+  // Toast messages — settings
+  'toast.vehicleAdded':       'Vehicle added',
+  'toast.vehicleUpdated':     'Vehicle updated',
+  'toast.vehicleRemoved':     'Vehicle removed',
+  'toast.resetDefaults':      'Reset to defaults',
+  'toast.pwChanged':          'Password changed',
+  'toast.pwChangedBody':      'You stay signed in.',
+  'toast.sessionEnded':       'Session ended',
+  'toast.sessionEndFailed':   'Failed to end session',
+  'toast.allOtherSessionsEnded': 'All other sessions ended',
+  'toast.deleteConfirmMismatch': 'Confirmation text does not match',
+  'toast.accountDeletion':    'Account deletion in progress',
+  'toast.accountDeletionBody':'You will receive an email confirmation.',
+  'toast.secretCopied':       'Secret copied',
+  'toast.backupCodesCopied':  'Backup codes copied',
+  'toast.signedOut':          'Signed out',
+  'toast.twofaEnabled':       '2FA enabled',
+  'toast.twofaEnabledBody':   'Your account now has an extra layer of security.',
+  'toast.twofaDisabled':      '2FA disabled',
+
+  // Toast messages — subscription / billing
+  'toast.alreadyFree':        'You are already on the free plan',
+  'toast.alreadyOnPlan':      'You are already on this plan',
+  'toast.subCancelled':       'Subscription cancelled',
+  'toast.subCancelledBody':   'You keep all features until {date}.',
+  'toast.subReactivated':     'Subscription reactivated',
+  'toast.defaultPaymentUpdated': 'Default payment method updated',
+  'toast.paymentRemoved':     'Payment method removed',
+  'toast.cardAdded':          'Card added',
+  'toast.zipAll':             'Downloading all as ZIP…',
+  'toast.invoiceDownload':    'Downloading PDF…',
+
+  // Toast messages — dashboard / refuels
+  'toast.refuelSaved':        'Refuel saved',
+  'toast.noNewAlerts':        'No new alerts',
+  'toast.csvExport':          'Export',
+  'toast.csvExportBody':      'Preparing CSV…',
+
+  // Toast messages — stations
+  'toast.priceAlertSet':      'Price alert set',
+  'toast.priceAlertSetBody':  'You will be notified when {station} drops.',
+  'toast.copied':             'Copied',
+  'toast.copiedLocation':     'Location copied to clipboard.',
+  'toast.copiedAddress':      'Address copied to clipboard.',
+  'toast.routeStarted':       'Route started',
+  'toast.routeStartedBody':   'Navigation to {station}',
+
   // Auth flow — Forgot password
   'auth.forgot.title':         'Forgot your password?',
   'auth.forgot.subtitle':      'We’ll send a reset link to your email address.',

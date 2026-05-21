@@ -6,6 +6,7 @@ import {
 import { Badge, Button, useToast } from '../ui'
 import { Sparkline } from './Sparkline'
 import { BRAND_COLORS, type Station, type FuelType } from './types'
+import { useT } from '../../i18n/LocaleContext'
 
 interface StationCardProps {
   station: Station
@@ -23,6 +24,7 @@ export function StationCard({
 }: StationCardProps) {
   const price = s.prices[fuelType]
   const toast = useToast()
+  const t = useT()
 
   return (
     <motion.div
@@ -152,14 +154,14 @@ export function StationCard({
               <Heart className={`h-3.5 w-3.5 ${s.isFavorite ? 'fill-current' : ''}`} />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); toast.info('Preisalarm gesetzt', `Du wirst benachrichtigt, wenn ${s.name} günstiger wird.`) }}
+              onClick={(e) => { e.stopPropagation(); toast.info(t('toast.priceAlertSet'), t('toast.priceAlertSetBody', { station: s.name })) }}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-disabled)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-secondary)] transition-all"
               aria-label="Preisalarm"
             >
               <Bell className="h-3.5 w-3.5" />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); navigator.clipboard?.writeText(`${s.name} — ${s.address}`); toast.success('Kopiert', 'Standort in Zwischenablage.') }}
+              onClick={(e) => { e.stopPropagation(); navigator.clipboard?.writeText(`${s.name} — ${s.address}`); toast.success(t('toast.copied'), t('toast.copiedLocation')) }}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-disabled)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-secondary)] transition-all"
               aria-label="Teilen"
             >
@@ -171,7 +173,7 @@ export function StationCard({
               icon={<Navigation />}
               onClick={(e) => {
                 e.stopPropagation()
-                toast.success('Route gestartet', `Navigation zu ${s.name}`)
+                toast.success(t('toast.routeStarted'), t('toast.routeStartedBody', { station: s.name }))
               }}
             >
               Route

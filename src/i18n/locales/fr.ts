@@ -313,6 +313,53 @@ export const fr: Record<TranslationKey, string> = {
   'toast.promoInvalid':       'Code promo invalide',
   'toast.paypalError':        'Erreur PayPal',
 
+  // Toast messages — settings
+  'toast.vehicleAdded':       'Véhicule ajouté',
+  'toast.vehicleUpdated':     'Véhicule mis à jour',
+  'toast.vehicleRemoved':     'Véhicule supprimé',
+  'toast.resetDefaults':      'Réinitialisé aux valeurs par défaut',
+  'toast.pwChanged':          'Mot de passe modifié',
+  'toast.pwChangedBody':      'Tu restes connecté·e.',
+  'toast.sessionEnded':       'Session terminée',
+  'toast.sessionEndFailed':   'Échec de la déconnexion',
+  'toast.allOtherSessionsEnded': 'Toutes les autres sessions ont été fermées',
+  'toast.deleteConfirmMismatch': 'Le texte de confirmation ne correspond pas',
+  'toast.accountDeletion':    'Suppression du compte en cours',
+  'toast.accountDeletionBody':'Tu recevras un e-mail de confirmation.',
+  'toast.secretCopied':       'Secret copié',
+  'toast.backupCodesCopied':  'Codes de secours copiés',
+  'toast.signedOut':          'Déconnecté·e',
+  'toast.twofaEnabled':       '2FA activée',
+  'toast.twofaEnabledBody':   'Ton compte dispose maintenant d’une couche de sécurité supplémentaire.',
+  'toast.twofaDisabled':      '2FA désactivée',
+
+  // Toast messages — subscription / billing
+  'toast.alreadyFree':        'Tu es déjà sur le plan gratuit',
+  'toast.alreadyOnPlan':      'Tu utilises déjà ce plan',
+  'toast.subCancelled':       'Abonnement annulé',
+  'toast.subCancelledBody':   'Tu gardes toutes les fonctionnalités jusqu’au {date}.',
+  'toast.subReactivated':     'Abonnement réactivé',
+  'toast.defaultPaymentUpdated': 'Moyen de paiement par défaut mis à jour',
+  'toast.paymentRemoved':     'Moyen de paiement supprimé',
+  'toast.cardAdded':          'Carte ajoutée',
+  'toast.zipAll':             'Téléchargement de tout en ZIP…',
+  'toast.invoiceDownload':    'Téléchargement du PDF…',
+
+  // Toast messages — dashboard / refuels
+  'toast.refuelSaved':        'Plein enregistré',
+  'toast.noNewAlerts':        'Aucune nouvelle alerte',
+  'toast.csvExport':          'Export',
+  'toast.csvExportBody':      'Préparation du CSV…',
+
+  // Toast messages — stations
+  'toast.priceAlertSet':      'Alerte prix créée',
+  'toast.priceAlertSetBody':  'Tu seras alerté·e quand {station} baissera.',
+  'toast.copied':             'Copié',
+  'toast.copiedLocation':     'Adresse copiée dans le presse-papiers.',
+  'toast.copiedAddress':      'Adresse copiée dans le presse-papiers.',
+  'toast.routeStarted':       'Itinéraire démarré',
+  'toast.routeStartedBody':   'Navigation vers {station}',
+
   // Auth flow — Forgot password
   'auth.forgot.title':         'Mot de passe oublié ?',
   'auth.forgot.subtitle':      'Nous envoyons un lien de réinitialisation à ton adresse e-mail.',

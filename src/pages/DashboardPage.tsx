@@ -200,8 +200,8 @@ export default function DashboardPage() {
             <Button variant="primary" size="sm" icon={<Plus />} onClick={() => setAddOpen(true)}>
               Tankvorgang
             </Button>
-            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info('Keine neuen Alerts')} />
-            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success('Export', 'CSV wird vorbereitet…')} />
+            <Button variant="ghost" size="sm" icon={<Bell />} onClick={() => toast.info(t('toast.noNewAlerts'))} />
+            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.success(t('toast.csvExport'), t('toast.csvExportBody'))} />
             <Button variant="secondary" size="sm" icon={<RefreshCw className={loading ? 'animate-spin' : ''} />} onClick={() => { void refresh(); toast.info(t('dashboard.refresh')) }}>
               {t('dashboard.refresh')}
             </Button>

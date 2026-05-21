@@ -281,11 +281,11 @@ function VehiclesTab() {
       if (isNew) {
         const result = await api<{ vehicle: Vehicle }>('/api/user/vehicles', { method: 'POST', body })
         setVehicles(list => [...list, result.vehicle])
-        toast.success('Fahrzeug hinzugefügt', result.vehicle.name)
+        toast.success(t('toast.vehicleAdded'), result.vehicle.name)
       } else {
         const result = await api<{ vehicle: Vehicle }>(`/api/user/vehicles/${v.id}`, { method: 'PATCH', body })
         setVehicles(list => list.map(x => x.id === v.id ? result.vehicle : x))
-        toast.success('Fahrzeug aktualisiert', result.vehicle.name)
+        toast.success(t('toast.vehicleUpdated'), result.vehicle.name)
       }
       close()
     } catch (err) {
@@ -302,7 +302,7 @@ function VehiclesTab() {
       }
       setVehicles(list => list.filter(x => x.id !== id))
       close()
-      if (v) toast.warning('Fahrzeug entfernt', v.name)
+      if (v) toast.warning(t('toast.vehicleRemoved'), v.name)
     } catch (err) {
       toast.error(t('toast.deleteFailed'), err instanceof ApiError ? err.message : '')
     }
@@ -545,7 +545,7 @@ function AlertsTab() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => { setState(DEFAULT_NOTIF); toast.info('Auf Standard zurückgesetzt') }}
+            onClick={() => { setState(DEFAULT_NOTIF); toast.info(t('toast.resetDefaults')) }}
           >
             Zurücksetzen
           </Button>
@@ -1036,7 +1036,7 @@ function SecurityTab() {
       setBackupCodes(result.backupCodes)
       setTwoFAStep('done')
       setOtpCode('')
-      toast.success('2FA aktiviert', 'Dein Konto ist jetzt zusätzlich gesichert.')
+      toast.success(t('toast.twofaEnabled'), t('toast.twofaEnabledBody'))
     } catch (err) {
       setTwoFAError(err instanceof ApiError ? err.message : 'Code ungültig')
     } finally {
@@ -1057,7 +1057,7 @@ function SecurityTab() {
       setOtpCode('')
       setEnrollment(null)
       setBackupCodes(null)
-      toast.warning('2FA deaktiviert')
+      toast.warning(t('toast.twofaDisabled'))
     } catch (err) {
       setTwoFAError(err instanceof ApiError ? err.message : 'Deaktivierung fehlgeschlagen')
     } finally {
@@ -1075,16 +1075,16 @@ function SecurityTab() {
     if (Object.keys(errs).length) return
     setPwOpen(false)
     setPwForm({ current: '', next: '', confirm: '' })
-    toast.success('Passwort geändert', 'Du bleibst angemeldet.')
+    toast.success(t('toast.pwChanged'), t('toast.pwChangedBody'))
   }
 
   const revokeSession = async (id: string) => {
     try {
       await api(`/api/auth/sessions/${id}`, { method: 'DELETE' })
       setSessions(list => list.filter(x => x.id !== id))
-      toast.warning('Session beendet')
+      toast.warning(t('toast.sessionEnded'))
     } catch {
-      toast.error('Fehler beim Beenden')
+      toast.error(t('toast.sessionEndFailed'))
     }
   }
 
@@ -1092,20 +1092,20 @@ function SecurityTab() {
     try {
       await api('/api/auth/sessions/revoke-others', { method: 'POST' })
       setSessions(list => list.filter(x => x.current))
-      toast.warning('Alle anderen Sessions beendet')
+      toast.warning(t('toast.allOtherSessionsEnded'))
     } catch {
-      toast.error('Fehler beim Beenden')
+      toast.error(t('toast.sessionEndFailed'))
     }
   }
 
   const handleDelete = () => {
     if (deleteConfirm !== 'KONTO LÖSCHEN') {
-      toast.error('Bestätigungstext stimmt nicht überein')
+      toast.error(t('toast.deleteConfirmMismatch'))
       return
     }
     setDeleteOpen(false)
     setDeleteConfirm('')
-    toast.warning('Konto-Löschung in Bearbeitung', 'Du erhältst eine E-Mail-Bestätigung.')
+    toast.warning(t('toast.accountDeletion'), t('toast.accountDeletionBody'))
   }
 
   return (
@@ -1150,7 +1150,7 @@ function SecurityTab() {
                     variant="secondary"
                     size="sm"
                     className="mt-3"
-                    onClick={() => { navigator.clipboard?.writeText(enrollment.secret); toast.success('Secret kopiert') }}
+                    onClick={() => { navigator.clipboard?.writeText(enrollment.secret); toast.success(t('toast.secretCopied')) }}
                   >
                     Secret kopieren
                   </Button>
@@ -1219,7 +1219,7 @@ function SecurityTab() {
                   size="sm"
                   onClick={() => {
                     navigator.clipboard?.writeText(backupCodes.join('\n'))
-                    toast.success('Backup-Codes kopiert')
+                    toast.success(t('toast.backupCodesCopied'))
                   }}
                 >
                   Alle kopieren
@@ -1562,7 +1562,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await logout()
-    toast.success('Abgemeldet')
+    toast.success(t('toast.signedOut'))
     navigate('/login')
   }
 
