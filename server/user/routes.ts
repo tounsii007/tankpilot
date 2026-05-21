@@ -6,6 +6,10 @@ import { rateLimit } from '../middleware/rateLimit'
 import { findUserById, rowToDto, normalizeEmail, isValidEmail } from '../auth/users'
 import { randomToken } from '../auth/hash'
 import type { VehicleRow } from './db'
+import {
+  saveAvatarFromBase64, deleteAvatarByUrl,
+  AvatarValidationError, PUBLIC_PATH_PREFIX,
+} from './avatar'
 
 const router = new Hono()
 
@@ -85,7 +89,10 @@ const UpdateProfileSchema = z.object({
   locale:        z.enum(['de', 'en', 'fr']).optional(),
   currency:      z.enum(['EUR', 'USD', 'CHF', 'GBP']).optional(),
   unit:          z.enum(['L', 'gal']).optional(),
-  avatarUrl:     z.string().max(2_000_000).nullable().optional(),  // data: URLs OK, capped at ~2 MB
+  // Accepts: null, an existing /uploads/avatars/... URL, or a data: URL / raw base64.
+  // Hard cap at ~3 MB of base64 (= ~2.25 MB binary, well over the 2 MB limit enforced
+  // by saveAvatarFromBase64 — defense-in-depth against zip-bombs at the parse layer).
+  avatarUrl:     z.string().max(3_000_000).nullable().optional(),
 })
 
 router.patch('/profile',
@@ -112,7 +119,45 @@ router.patch('/profile',
     if (parsed.data.locale !== undefined)        { fields.push('locale = ?'); values.push(parsed.data.locale) }
     if (parsed.data.currency !== undefined)      { fields.push('currency = ?'); values.push(parsed.data.currency) }
     if (parsed.data.unit !== undefined)          { fields.push('unit = ?'); values.push(parsed.data.unit) }
-    if (parsed.data.avatarUrl !== undefined)     { fields.push('avatar_url = ?'); values.push(parsed.data.avatarUrl) }
+    if (parsed.data.avatarUrl !== undefined) {
+      // Three cases:
+      //  1. null → user is removing their avatar
+      //  2. starts with our PUBLIC_PATH_PREFIX → already a stored URL, keep as-is
+      //  3. data: URL or raw base64 → write to FS, store the new URL
+      let nextAvatarUrl: string | null = null
+      const input = parsed.data.avatarUrl
+      if (input === null) {
+        nextAvatarUrl = null
+      } else if (input.startsWith(PUBLIC_PATH_PREFIX)) {
+        nextAvatarUrl = input
+      } else if (input.startsWith('data:image/') || /^[A-Za-z0-9+/=]+$/.test(input.slice(0, 100))) {
+        try {
+          const result = saveAvatarFromBase64(userId, input)
+          nextAvatarUrl = result.url
+        } catch (err) {
+          if (err instanceof AvatarValidationError) {
+            const messages: Record<string, string> = {
+              too_small:         'Bild zu klein',
+              too_large:         'Bild zu groß (max. 2 MB)',
+              unsupported_type:  'Format nicht unterstützt (nur PNG, JPEG, WebP, GIF)',
+              invalid_base64:    'Ungültiges Bild-Encoding',
+            }
+            return c.json({ error: messages[err.reason] ?? err.reason }, 400)
+          }
+          throw err
+        }
+      } else {
+        return c.json({ error: 'Ungültige Avatar-URL' }, 400)
+      }
+
+      // Cleanup old file when changing/removing
+      const current = findUserById(userId)
+      const oldUrl = current && 'avatar_url' in current ? (current as { avatar_url?: string | null }).avatar_url ?? null : null
+      if (oldUrl && oldUrl !== nextAvatarUrl) {
+        deleteAvatarByUrl(oldUrl)
+      }
+      fields.push('avatar_url = ?'); values.push(nextAvatarUrl)
+    }
 
     if (parsed.data.email) {
       const newEmail = normalizeEmail(parsed.data.email)

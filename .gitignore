@@ -21,6 +21,9 @@ server/data.db
 server/data.db-wal
 server/data.db-shm
 
+# User uploads (filesystem-stored avatars)
+server/uploads/
+
 # Logs
 *.log
 npm-debug.log*
