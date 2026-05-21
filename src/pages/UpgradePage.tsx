@@ -6,6 +6,7 @@ import { Button, Badge, useToast } from '../components/ui'
 import { PLANS, type PlanId, type BillingCycle, yearlySavingsPct, priceFor } from '../billing/plans'
 import { useSubscription } from '../billing/SubscriptionContext'
 import { AnimatedPrice, ComparePrice } from '../components/billing/AnimatedPrice'
+import { useT } from '../i18n/LocaleContext'
 
 const PLAN_ICON: Record<PlanId, typeof Sparkles> = {
   free: ShieldCheck,
@@ -19,17 +20,18 @@ export default function UpgradePage() {
   const [cycle, setCycle] = useState<BillingCycle>('yearly')
   const navigate = useNavigate()
   const toast = useToast()
+  const t = useT()
   const { subscription } = useSubscription()
 
   const currentPlanId = subscription.planId
 
   const handleSelect = (planId: PlanId) => {
     if (planId === 'free') {
-      toast.info('Du bist bereits auf dem kostenlosen Plan')
+      toast.info(t('toast.alreadyFree'))
       return
     }
     if (planId === currentPlanId && subscription.cycle === cycle) {
-      toast.info('Du nutzt diesen Plan bereits')
+      toast.info(t('toast.alreadyOnPlan'))
       return
     }
     navigate(`/checkout?plan=${planId}&cycle=${cycle}`)

@@ -10,6 +10,7 @@ import { useSubscription } from '../billing/SubscriptionContext'
 import { getPlan } from '../billing/plans'
 import { generateMockInvoices, DEFAULT_PAYMENT_METHODS, type Invoice, type PaymentMethodStored } from '../billing/invoices'
 import { PlanBadge } from '../components/billing/PlanBadge'
+import { useT } from '../i18n/LocaleContext'
 import {
   formatCardNumber, detectCardBrand, luhnValid, formatExpiry, expiryValid, cvcValid,
 } from '../billing/payment'
@@ -17,6 +18,7 @@ import {
 export default function SubscriptionPage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const t = useT()
   const { subscription, cancel, reactivate, downgrade } = useSubscription()
   const plan = getPlan(subscription.planId)
 
@@ -63,17 +65,17 @@ export default function SubscriptionPage() {
     setCancelOpen(false)
     setCancelReason('')
     setCancelFeedback('')
-    toast.warning('Abonnement gekündigt', `Du behältst alle Funktionen bis ${renewsDate}.`)
+    toast.warning(t('toast.subCancelled'), t('toast.subCancelledBody', { date: renewsDate ?? '—' }))
   }
 
   const setDefaultMethod = (id: string) => {
     setPaymentMethods(list => list.map(m => ({ ...m, isDefault: m.id === id })))
-    toast.success('Standard-Zahlungsmethode aktualisiert')
+    toast.success(t('toast.defaultPaymentUpdated'))
   }
 
   const removeMethod = (id: string) => {
     setPaymentMethods(list => list.filter(m => m.id !== id))
-    toast.warning('Zahlungsmethode entfernt')
+    toast.warning(t('toast.paymentRemoved'))
   }
 
   return (
@@ -99,7 +101,7 @@ export default function SubscriptionPage() {
                 Danach wechselt dein Konto automatisch auf Free.
               </p>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => { reactivate(); toast.success('Abonnement reaktiviert') }}>
+            <Button variant="secondary" size="sm" onClick={() => { reactivate(); toast.success(t('toast.subReactivated')) }}>
               Reaktivieren
             </Button>
           </motion.div>
@@ -231,7 +233,7 @@ export default function SubscriptionPage() {
               <h3 className="text-lg font-bold text-[var(--text-primary)]">Rechnungen</h3>
               <p className="text-xs text-[var(--text-tertiary)]">Die letzten {invoices.length} Rechnungen.</p>
             </div>
-            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.info('Alle als ZIP herunterladen…')}>
+            <Button variant="ghost" size="sm" icon={<Download />} onClick={() => toast.info(t('toast.zipAll'))}>
               Alle exportieren
             </Button>
           </div>
@@ -255,7 +257,7 @@ export default function SubscriptionPage() {
             addedAt: new Date().toISOString(),
           }])
           setAddCardOpen(false)
-          toast.success('Karte hinzugefügt', label)
+          toast.success(t('toast.cardAdded'), label)
         }}
       />
 
@@ -337,6 +339,7 @@ function PerkLine({ icon, label }: { icon: React.ReactNode; label: string }) {
 
 function InvoiceRow({ invoice }: { invoice: Invoice }) {
   const toast = useToast()
+  const t = useT()
   return (
     <div className="flex items-center gap-4 px-5 py-4">
       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--bg-elev-3)] text-[var(--text-secondary)]">
@@ -358,7 +361,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
           {invoice.amountTotal.toFixed(2).replace('.', ',')} €
         </p>
         <button
-          onClick={() => toast.info('PDF wird heruntergeladen…', invoice.number)}
+          onClick={() => toast.info(t('toast.invoiceDownload'), invoice.number)}
           className="text-xs text-[oklch(0.82_0.16_200)] hover:underline"
         >
           PDF
