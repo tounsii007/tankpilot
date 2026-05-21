@@ -4,14 +4,16 @@ import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
 
-import './db'             // initialize schema
-import './user/db'        // initialize user/profile/vehicles
-import './billing/db'     // initialize billing schema
-import './refuels/db'     // initialize refuels
+import './db'                // initialize schema
+import './user/db'           // initialize user/profile/vehicles
+import './billing/db'        // initialize billing schema
+import './refuels/db'        // initialize refuels
+import './notifications/db'  // initialize notifications + alerts
 import authRoutes    from './auth/routes'
 import billingRoutes from './billing/routes'
 import userRoutes    from './user/routes'
 import refuelRoutes  from './refuels/routes'
+import notifRoutes   from './notifications/routes'
 import { requestId } from './middleware/requestId'
 import { csrfGuard } from './middleware/csrf'
 
@@ -49,14 +51,16 @@ app.use('/api/auth/*', async (c, next) => {
   }
   return csrfGuard(c, next)
 })
-app.use('/api/billing/*', csrfGuard)
-app.use('/api/user/*',    csrfGuard)
-app.use('/api/refuels/*', csrfGuard)
+app.use('/api/billing/*',       csrfGuard)
+app.use('/api/user/*',          csrfGuard)
+app.use('/api/refuels/*',       csrfGuard)
+app.use('/api/notifications/*', csrfGuard)
 
-app.route('/api/auth',    authRoutes)
-app.route('/api/billing', billingRoutes)
-app.route('/api/user',    userRoutes)
-app.route('/api/refuels', refuelRoutes)
+app.route('/api/auth',          authRoutes)
+app.route('/api/billing',       billingRoutes)
+app.route('/api/user',          userRoutes)
+app.route('/api/refuels',       refuelRoutes)
+app.route('/api/notifications', notifRoutes)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 

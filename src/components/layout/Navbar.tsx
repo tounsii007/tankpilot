@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Fuel, Menu, X, Map, BarChart3, LogIn, Settings } from 'lucide-react'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { NavbarLanguageSwitcher } from '../ui/NavbarLanguageSwitcher'
+import { NotificationsBell } from '../notifications/NotificationsBell'
 import { useT } from '../../i18n/LocaleContext'
 
 const NAV_LINKS = [
@@ -69,6 +70,7 @@ export default function Navbar() {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-2">
+            <NotificationsBell />
             <NavbarLanguageSwitcher />
             <ThemeToggle mode="icon" />
             <Link
