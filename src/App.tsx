@@ -1,4 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { ThemeProvider } from './contexts/ThemeContext'
+import { ToastProvider, ScrollToTopButton } from './components/ui'
+import { PageTransition } from './components/layout/PageTransition'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import LandingPage from './pages/LandingPage'
@@ -8,7 +11,7 @@ import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import SettingsPage from './pages/SettingsPage'
-import { ToastProvider } from './components/ui'
+import { useScrollToTop } from './hooks/useScrollToTop'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -22,11 +25,12 @@ function PlaceholderPage({ title }: { title: string }) {
   )
 }
 
-export default function App() {
+function AppInner() {
+  useScrollToTop()
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <Navbar />
+    <>
+      <Navbar />
+      <PageTransition>
         <Routes>
           <Route path="/"           element={<LandingPage />} />
           <Route path="/stations"   element={<StationsPage />} />
@@ -37,8 +41,21 @@ export default function App() {
           <Route path="/components" element={<ComponentsPage />} />
           <Route path="/features"   element={<PlaceholderPage title="Features" />} />
         </Routes>
-        <Footer />
-      </ToastProvider>
-    </BrowserRouter>
+      </PageTransition>
+      <Footer />
+      <ScrollToTopButton />
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <BrowserRouter>
+        <ToastProvider>
+          <AppInner />
+        </ToastProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Fuel, Menu, X, Zap, Map, BarChart3, LogIn } from 'lucide-react'
+import { Fuel, Menu, X, Map, BarChart3, LogIn, Settings } from 'lucide-react'
+import { ThemeToggle } from '../ui/ThemeToggle'
 
 const NAV_LINKS = [
-  { href: '/stations', label: 'Tankstellen', icon: Map },
-  { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-  { href: '/features', label: 'Features', icon: Zap },
+  { href: '/stations',  label: 'Tankstellen', icon: Map },
+  { href: '/dashboard', label: 'Dashboard',   icon: BarChart3 },
+  { href: '/settings',  label: 'Einstellungen', icon: Settings },
 ]
 
 export default function Navbar() {
@@ -64,7 +65,8 @@ export default function Navbar() {
           </div>
 
           {/* Desktop CTA */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2">
+            <ThemeToggle mode="icon" />
             <Link
               to="/login"
               className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition-all hover:text-[var(--text-primary)]"
@@ -81,14 +83,17 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile Hamburger */}
-          <button
-            onClick={() => setMobileOpen(v => !v)}
-            className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label="Menü"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Mobile: theme + hamburger */}
+          <div className="md:hidden flex items-center gap-1">
+            <ThemeToggle mode="icon" />
+            <button
+              onClick={() => setMobileOpen(v => !v)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label="Menü"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </nav>
       </motion.header>
 
