@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { LocaleProvider } from './i18n/LocaleContext'
+import { SubscriptionProvider } from './billing/SubscriptionContext'
 import { ToastProvider, ScrollToTopButton } from './components/ui'
 import { PageTransition } from './components/layout/PageTransition'
 import Navbar from './components/layout/Navbar'
@@ -13,6 +14,7 @@ import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import SettingsPage from './pages/SettingsPage'
+import UpgradePage from './pages/UpgradePage'
 import { useScrollToTop } from './hooks/useScrollToTop'
 
 import { useT } from './i18n/LocaleContext'
@@ -44,6 +46,7 @@ function AppInner() {
             <Route path="/login"      element={<LoginPage />} />
             <Route path="/signup"     element={<SignupPage />} />
             <Route path="/settings"   element={<SettingsPage />} />
+            <Route path="/upgrade"    element={<UpgradePage />} />
             <Route path="/components" element={<ComponentsPage />} />
             <Route path="/features"   element={<PlaceholderPage title="Features" />} />
           </Routes>
@@ -60,11 +63,13 @@ export default function App() {
   return (
     <LocaleProvider>
       <ThemeProvider>
-        <BrowserRouter>
-          <ToastProvider>
-            <AppInner />
-          </ToastProvider>
-        </BrowserRouter>
+        <SubscriptionProvider>
+          <BrowserRouter>
+            <ToastProvider>
+              <AppInner />
+            </ToastProvider>
+          </BrowserRouter>
+        </SubscriptionProvider>
       </ThemeProvider>
     </LocaleProvider>
   )
