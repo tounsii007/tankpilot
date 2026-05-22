@@ -77,13 +77,45 @@ beforeEach(() => {
     value: vi.fn(),
   })
 
-  // Mock Element.animate so framer-motion runs without WebAPI errors
-  if (!Element.prototype.animate) {
-    Element.prototype.animate = vi.fn().mockReturnValue({
-      finished: Promise.resolve(),
-      cancel: vi.fn(),
-      play: vi.fn(),
-      pause: vi.fn(),
-    })
-  }
+  // Always override Element.animate so framer-motion exit animations resolve
+  // instantly in jsdom. jsdom 25+ ships its own animate() that never fires
+  // onfinish, which causes AnimatePresence to hang in v12. We force onfinish
+  // to fire in the next microtask so tests don't have to wait for real time.
+  Object.defineProperty(Element.prototype, 'animate', {
+    writable: true,
+    configurable: true,
+    value: vi.fn().mockImplementation(() => {
+      let onfinish: (() => void) | null = null
+      const animation = {
+        finished: Promise.resolve(),
+        cancel: vi.fn(),
+        play: vi.fn(),
+        pause: vi.fn(),
+        reverse: vi.fn(),
+        commitStyles: vi.fn(),
+        persist: vi.fn(),
+        updatePlaybackRate: vi.fn(),
+        playState: 'finished' as AnimationPlayState,
+        ready: Promise.resolve<Animation>(undefined as unknown as Animation),
+        startTime: 0,
+        currentTime: 0,
+        id: '',
+        pending: false,
+        timeline: null,
+        replaceState: 'active' as AnimationReplaceState,
+        oncancel: null,
+        onremove: null,
+        effect: null,
+        get onfinish() { return onfinish },
+        set onfinish(fn) {
+          onfinish = fn
+          if (fn) Promise.resolve().then(fn)
+        },
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      }
+      return animation
+    }),
+  })
 })

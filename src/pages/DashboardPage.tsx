@@ -218,7 +218,7 @@ export default function DashboardPage() {
                       <Cell key={i} fill={entry.color} stroke="transparent" />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(v: number) => `${v}%`} contentStyle={{ background: 'var(--bg-elev-2)', border: 'var(--border-default)', borderRadius: 12, fontSize: 12 }} />
+                  <Tooltip formatter={(v) => typeof v === 'number' ? `${v}%` : ''} contentStyle={{ background: 'var(--bg-elev-2)', border: 'var(--border-default)', borderRadius: 12, fontSize: 12 }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="mt-3 flex flex-col gap-1.5">
@@ -250,7 +250,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 0.05)" />
                   <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} interval={4} />
                   <YAxis tick={{ fontSize: 10, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} tickFormatter={v => v.toFixed(2)} />
-                  <Tooltip formatter={(v: number) => `${v.toFixed(3)} €/L`} contentStyle={{ background: 'var(--bg-elev-2)', border: 'var(--border-default)', borderRadius: 12, fontSize: 12 }} />
+                  <Tooltip formatter={(v) => typeof v === 'number' ? `${v.toFixed(3)} €/L` : ''} contentStyle={{ background: 'var(--bg-elev-2)', border: 'var(--border-default)', borderRadius: 12, fontSize: 12 }} />
                   <Line type="monotone" dataKey="price" name="Mein Preis" stroke="oklch(0.65_0.24_252)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                   <Line type="monotone" dataKey="avg"   name="Ø Region"  stroke="oklch(0.65_0.24_25)"  strokeWidth={1.5} strokeDasharray="5 3" dot={false} />
                 </LineChart>
