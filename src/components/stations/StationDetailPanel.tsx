@@ -135,7 +135,7 @@ export function StationDetailPanel({ station, fuelType, onClose, onToggleFavorit
                     <YAxis tick={{ fontSize: 9, fill: 'oklch(0.55 0.024 250)' }} axisLine={false} tickLine={false} domain={['dataMin - 0.005', 'dataMax + 0.005']} tickFormatter={v => v.toFixed(2)} />
                     <Tooltip
                       contentStyle={{ background: 'var(--bg-elev-3)', border: '1px solid var(--border-default)', borderRadius: 10, fontSize: 11 }}
-                      formatter={(v: number) => `${v.toFixed(3)} €/L`}
+                      formatter={(v) => v != null ? `${(+v).toFixed(3)} €/L` : ''}
                     />
                     <Area type="monotone" dataKey="price" stroke={BRAND_COLORS[station.brand]} strokeWidth={2} fill={`url(#detail-${station.id})`} />
                   </AreaChart>
