@@ -1,6 +1,15 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
+import { MotionGlobalConfig } from 'framer-motion'
+
+/**
+ * Make framer-motion animations instant in jsdom. Without this, v12 drives
+ * exit animations through the Web Animations API, whose completion never
+ * fires under jsdom — so `AnimatePresence` never unmounts and tests that
+ * assert an element disappears (dropdown close, modal exit) time out.
+ */
+MotionGlobalConfig.skipAnimations = true
 
 /**
  * Provide a deterministic in-memory localStorage that works across Node

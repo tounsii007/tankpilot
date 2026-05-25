@@ -26,19 +26,24 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react':    ['react', 'react-dom', 'react-router-dom'],
-          'vendor-motion':   ['framer-motion'],
-          'vendor-recharts': ['recharts'],
-          'vendor-icons':    ['lucide-react'],
-          'vendor-leaflet':  ['leaflet', 'react-leaflet'],
-          // PayPal / Stripe SDKs are loaded dynamically via script tag from
-          // CheckoutPage — they don't show up in the bundle. We keep the
-          // entries here as a safety net: if a future patch starts importing
-          // them at module scope, they land in a dedicated chunk instead of
-          // bloating the main index.
-          'vendor-payment':  ['@stripe/stripe-js', '@stripe/react-stripe-js', '@paypal/react-paypal-js'],
-          'vendor-qr':       ['qrcode'],
+        // Rolldown (Vite 8) replaced the object form of `manualChunks` with
+        // `codeSplitting.groups`, matched against module ids by regex. `[\\/]`
+        // is the cross-platform path separator recommended by Rolldown.
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react',    test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'vendor-motion',   test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
+            { name: 'vendor-recharts', test: /node_modules[\\/]recharts[\\/]/ },
+            { name: 'vendor-icons',    test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'vendor-leaflet',  test: /node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/]/ },
+            // PayPal / Stripe SDKs are loaded dynamically via script tag from
+            // CheckoutPage — they don't show up in the bundle. We keep the
+            // entries here as a safety net: if a future patch starts importing
+            // them at module scope, they land in a dedicated chunk instead of
+            // bloating the main index.
+            { name: 'vendor-payment',  test: /node_modules[\\/](@stripe|@paypal)[\\/]/ },
+            { name: 'vendor-qr',       test: /node_modules[\\/]qrcode[\\/]/ },
+          ],
         },
       },
     },
