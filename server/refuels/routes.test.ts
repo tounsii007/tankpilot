@@ -138,9 +138,14 @@ describe('Refuels API', () => {
 
   it('stats aggregates correctly after refuels', async () => {
     const { cookies } = await registerUser(app)
+    // Both refuels must land in the *current* calendar month, since the stats
+    // endpoint buckets `currentMonth` from the 1st-of-month to now. Anchoring
+    // the second refuel to `now - 24h` made this flaky on the 1st of a month
+    // (the prior day falls into the previous month). Use `now` for both — the
+    // 24h gap is irrelevant to what this test asserts (the per-month sum).
     const now = Date.now()
     await req(app, 'POST', '/api/refuels', { cookies, body: { fuelType: 'E10', liters: 50, pricePerLiter: 1.8, refueledAt: now } })
-    await req(app, 'POST', '/api/refuels', { cookies, body: { fuelType: 'E10', liters: 30, pricePerLiter: 1.7, refueledAt: now - 86400_000 } })
+    await req(app, 'POST', '/api/refuels', { cookies, body: { fuelType: 'E10', liters: 30, pricePerLiter: 1.7, refueledAt: now } })
     const s = await req(app, 'GET', '/api/refuels/stats', { cookies })
     expect(s.status).toBe(200)
     expect(s.body.currentMonth.totalLiters).toBeCloseTo(80, 1)
